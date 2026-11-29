@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Database } from "@/integrations/supabase/types";
-import { acknowledgePoint, newestPoint, pendingPoint, storePoint, type ReadingPoint } from "./reading-progress";
+import { acknowledgePoint, newestPoint, pendingPoint, pointRow, POINT_KEY, POINT_PENDING_KEY, purgeLegacyReading, safePoint, SESSIONS_KEY, storePoint, type ReadingPoint } from "./reading-progress";
 import { z } from "zod";
 
 export type ReadingInsert = Omit<Database["public"]["Tables"]["sessoes_leitura"]["Insert"], "anonima" | "id">;
@@ -12,12 +12,12 @@ const sessionSchema = z.object({
 });
 export function pendingSessions(owner: string | null, bookId: number): ReadingInsert[] {
   try {
-    const parsed = sessionSchema.array().safeParse(JSON.parse(localStorage.getItem(`bookshelf-sessions:${owner ?? "guest"}:${bookId}`) ?? "[]"));
+    const parsed = sessionSchema.array().safeParse(JSON.parse(localStorage.getItem(`${SESSIONS_KEY}:${owner ?? "guest"}:${bookId}`) ?? "[]"));
     return parsed.success ? parsed.data.filter(row => row.user_id === (owner ?? "guest") && row.livro_id === bookId) : [];
   } catch { return []; }
 }
 export function storeSessions(owner: string | null, bookId: number, rows: ReadingInsert[]) {
-  try { localStorage.setItem(`bookshelf-sessions:${owner ?? "guest"}:${bookId}`, JSON.stringify(rows)); } catch { /* Reading stays available. */ }
+  try { localStorage.setItem(`${SESSIONS_KEY}:${owner ?? "guest"}:${bookId}`, JSON.stringify(rows)); } catch { /* Reading stays available. */ }
 }
 export function enqueueSession(owner: string | null, bookId: number, row: ReadingInsert) {
   storeSessions(owner, bookId, [...pendingSessions(owner, bookId), row]);
@@ -27,7 +27,7 @@ function queuedBooks(owner: string | null) {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i) ?? "";
-      for (const prefix of [`bookshelf-point-pending:${owner ?? "guest"}:`, `bookshelf-sessions:${owner ?? "guest"}:`]) {
+      for (const prefix of [`${POINT_PENDING_KEY}:${owner ?? "guest"}:`, `${SESSIONS_KEY}:${owner ?? "guest"}:`]) {
         if (key.startsWith(prefix)) {
           const id = Number(key.slice(prefix.length));
           if (Number.isInteger(id) && id > 0) ids.add(id);
@@ -38,16 +38,17 @@ function queuedBooks(owner: string | null) {
   return [...ids];
 }
 export function claimGuestReading(owner: string) {
+  purgeLegacyReading();
   for (const bookId of queuedBooks(null)) {
     const guest = pendingPoint(null, bookId);
     const newest = newestPoint(pendingPoint(owner, bookId), guest);
-    if (newest) storePoint(owner, bookId, newest);
+    if (newest) storePoint(owner, bookId, safePoint(newest));
     const sessions = pendingSessions(null, bookId).map(row => ({ ...row, user_id: owner }));
     if (sessions.length) storeSessions(owner, bookId, [...pendingSessions(owner, bookId), ...sessions]);
     try {
-      localStorage.removeItem(`bookshelf-point:guest:${bookId}`);
-      localStorage.removeItem(`bookshelf-point-pending:guest:${bookId}`);
-      localStorage.removeItem(`bookshelf-sessions:guest:${bookId}`);
+      localStorage.removeItem(`${POINT_KEY}:guest:${bookId}`);
+      localStorage.removeItem(`${POINT_PENDING_KEY}:guest:${bookId}`);
+      localStorage.removeItem(`${SESSIONS_KEY}:guest:${bookId}`);
     } catch { /* Reading remains usable. */ }
   }
 }
@@ -63,7 +64,7 @@ export function flushReadingQueue(session: Session, keepalive = false): Promise<
     const changed: number[] = [];
     for (const bookId of queuedBooks(owner)) {
       const point = pendingPoint(owner, bookId);
-      if (point && await writeReading(session, "progresso", { ...point, livro_id: bookId, user_id: owner }, keepalive)) {
+      if (point && await writeReading(session, "progresso", { ...pointRow(point), livro_id: bookId, user_id: owner }, keepalive)) {
         acknowledgePoint(owner, bookId, point); changed.push(bookId);
       }
       const rows = pendingSessions(owner, bookId);

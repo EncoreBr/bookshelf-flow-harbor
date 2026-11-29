@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addReadRange, bookFraction, MAX_UNFINISHED_FRACTION, deviceLabel, IDLE_MS, localPoint, newestPoint, RESUME_HIGHLIGHT_MS, paragraphAtPosition, textPosition, resumeParagraphOffset, SAVE_INTERVAL_MS, sessionSeconds, storePoint } from "./reading-progress";
+import { addReadRange, bookFraction, MAX_UNFINISHED_FRACTION, deviceLabel, IDLE_MS, localPoint, newestPoint, RESUME_HIGHLIGHT_MS, paragraphAtPosition, textPosition, resumeParagraphOffset, SAVE_INTERVAL_MS, sessionSeconds, storePoint, safePoint, pointRow, purgeLegacyReading } from "./reading-progress";
 
 describe("Regras de progresso e sessões", () => {
   it("pesa capítulos pelas palavras: 100 anteriores + metade de 300 = 62,5%", () => {
@@ -39,5 +39,26 @@ describe("Regras de progresso e sessões", () => {
     const older = { capitulo_id: 1, posicao: 0.4, pct_livro: 0.4, lido_em: "2026-11-29T05:00:00Z" };
     const newer = { ...older, posicao: 0.8, lido_em: "2026-11-29T05:01:00Z" };
     expect(newestPoint(older, newer)).toEqual(newer);
+  });
+});
+describe("Fila de leitura segura", () => {
+  const base = { capitulo_id: 1, posicao: 1, pct_livro: 1, lido_em: "2026-11-29T05:00:00.000Z" };
+  it("não conclui o livro sem o botão Terminar", () => {
+    expect(safePoint(base).pct_livro).toBe(MAX_UNFINISHED_FRACTION);
+    expect(safePoint(base).posicao).toBe(MAX_UNFINISHED_FRACTION);
+  });
+  it("conclui quando o ponto vem do Terminar e não envia o campo local ao banco", () => {
+    const row = pointRow({ ...base, terminado: true });
+    expect(row.pct_livro).toBe(1);
+    expect("terminado" in row).toBe(false);
+  });
+  it("descarta as chaves da versão anterior sem enviá-las", () => {
+    localStorage.setItem("bookshelf-point:guest:7", JSON.stringify(base));
+    localStorage.setItem("bookshelf-sessions:guest:7", "[]");
+    localStorage.setItem("bookshelf-v2-point:guest:8", JSON.stringify(base));
+    purgeLegacyReading();
+    expect(localStorage.getItem("bookshelf-point:guest:7")).toBeNull();
+    expect(localStorage.getItem("bookshelf-sessions:guest:7")).toBeNull();
+    expect(localStorage.getItem("bookshelf-v2-point:guest:8")).not.toBeNull();
   });
 });

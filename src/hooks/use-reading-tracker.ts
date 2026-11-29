@@ -171,7 +171,7 @@ export function useReadingTracker({ book, cap, explicitCap, loaded, scroller, fo
     const chapter = book.capitulos.find(item => item.ordem === cap);
     if (!initialized || !loaded || !chapter || book.capitulos[book.capitulos.length - 1]?.id !== chapter.id || state.current.completing) return;
     state.current.completing = true;
-    storePoint(owner, book.id, { capitulo_id: chapter.id, posicao: 1, pct_livro: 1, lido_em: new Date().toISOString() });
+    storePoint(owner, book.id, { capitulo_id: chapter.id, posicao: 1, pct_livro: 1, lido_em: new Date().toISOString(), terminado: true });
     finishSession.current(Date.now());
     await flush.current();
     // Offline completion is durably queued first; the next session-ready cycle sends it.
