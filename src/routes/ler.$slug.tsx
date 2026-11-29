@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { ReaderSheet } from "@/components/bookshelf/reader-sheet";
 import { ReaderSettings } from "@/components/bookshelf/reader-settings";
 import { useReaderPreferences } from "@/hooks/use-reader-preferences";
-import { readerBookOptions, readerChapterOptions } from "@/lib/supabase";
+import { chapterSupportOptions, readerBookOptions, readerChapterOptions } from "@/lib/supabase";
+import { ChapterSupportContent } from "@/components/bookshelf/chapter-support";
+import { HighlightBar, type PendingHighlight } from "@/components/bookshelf/highlight-bar";
+import { useHighlights } from "@/hooks/use-highlights";
+import { paragraphSegments, paragraphStarts, selectionToHighlight, type Highlight } from "@/lib/highlights";
 import { chapterNumber, chapterScrollPercent, FOCUS_REVEAL_MS, readerParagraphs } from "@/lib/reader-rules";
 import { pageHead } from "@/lib/page-head";
 import { useReadingSession } from "@/hooks/use-reading-data";
@@ -71,6 +75,35 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
   const barsVisible = !preferences.modo_foco || revealed || sheetOpen;
   const text = chapter.data ? (preferences.grafia === "original" ? chapter.data.texto_original : chapter.data.texto_atual) : "";
   const paragraphs = readerParagraphs(text);
+  const marking = preferences.grafia !== "original";
+  const starts = paragraphStarts(paragraphs);
+  const support = useQuery({ ...chapterSupportOptions(chapter.data?.id ?? 0), enabled: !!chapter.data });
+  const marks = useHighlights(book.id, chapter.data?.id);
+  const [pending, setPending] = useState<PendingHighlight | null>(null);
+  const [active, setActive] = useState<Highlight | null>(null);
+  useEffect(() => { setPending(null); setActive(null); }, [cap, preferences.grafia]);
+  useEffect(() => {
+    if (!marking || !marks.available) return;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) { setPending(null); return; }
+      const range = selection.getRangeAt(0);
+      const element = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>("[data-reading-paragraph]");
+      const paragraph = element(range.startContainer);
+      if (!paragraph || paragraph !== element(range.endContainer)) { setPending(null); return; }
+      const index = Number(paragraph.dataset["index"]);
+      const before = document.createRange();
+      before.selectNodeContents(paragraph);
+      before.setEnd(range.startContainer, range.startOffset);
+      const from = before.toString().length;
+      const picked = selectionToHighlight(paragraphs[index] ?? "", starts[index] ?? 0, from, from + range.toString().length);
+      setPending(picked); if (picked) setActive(null);
+    };
+    const handler = () => { clearTimeout(wait); wait = setTimeout(read, 200); };
+    document.addEventListener("selectionchange", handler);
+    return () => { clearTimeout(wait); document.removeEventListener("selectionchange", handler); };
+  }, [marking, marks.available, text]);
   const tracking = useReadingTracker({ book, cap, explicitCap, loaded: !!chapter.data, scroller, focus: preferences.modo_foco, layoutKey: `${preferences.tamanho_fonte}:${preferences.tema}:${preferences.grafia}` });
   function clearTimer() { if (timer.current) clearTimeout(timer.current); }
   function reveal() {
@@ -126,6 +159,7 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
       </Link></li>)}</ul> : <ul className="divide-y divide-line">{book.capitulos.map(item => <li key={item.id}><Link to="/ler/$slug" params={{ slug: book.slug }} search={{ cap: item.ordem }} onClick={close} aria-current={item.ordem === cap ? "step" : undefined} className={`ui-control flex min-h-11 items-center justify-between gap-3 rounded-sm px-2 py-3 text-sm text-ink ${item.ordem === cap ? "bg-brand-subtle font-semibold" : "hover:bg-brand-subtle"}`}>
         <span className="flex min-w-0 items-center gap-2">{item.ordem === cap && <Check aria-hidden="true" className="size-4 shrink-0" />}<span className="break-words">{item.titulo ?? `Capítulo ${item.ordem}`}{item.ordem === cap && <span className="block text-[13px] text-ink-muted">Capítulo atual</span>}</span></span><span className="shrink-0 text-[13px] text-ink-muted">{item.minutos_leitura !== null ? `≈ ${item.minutos_leitura} min` : "—"}</span>
       </Link></li>)}</ul>}</ReaderSheet>
+      {support.data && <ReaderSheet title="Apoio de leitura" subtitle={title} trigger="Apoio" onVisibilityChange={sheetVisibility}>{() => <ChapterSupportContent support={support.data!} />}</ReaderSheet>}
       <ReaderSheet title="Ajustes de leitura" label="Ajustes de leitura" trigger="Aa" onVisibilityChange={sheetVisibility}>{() => <ReaderSettings preferences={preferences} update={update} />}</ReaderSheet>
     </header>
     <main ref={scroller} tabIndex={0} aria-label="Texto do capítulo" onPointerDown={() => tracking.activity(false)} onTouchMove={() => tracking.activity(false)} onWheel={() => tracking.activity(false)} onKeyDown={() => tracking.activity(false)} onScroll={event => { setPercent(chapterScrollPercent(event.currentTarget.scrollTop, event.currentTarget.scrollHeight, event.currentTarget.clientHeight)); tracking.activity(true); }}
@@ -138,12 +172,17 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
         {failed && <p role="status" className="mb-5 font-sans text-[13px] text-reader-ink">Não conseguimos salvar seu lugar agora; ele fica guardado neste aparelho.</p>}
         <h1 className="mb-8 font-display text-[22px] font-semibold leading-snug">{title}</h1>
         {chapter.isPending ? <div role="status" aria-label="Carregando capítulo" className="space-y-5 motion-safe:animate-pulse">{[1, 2, 3, 4, 5].map(n => <div key={n} className="h-4 rounded-sm bg-reader-line" />)}</div> : chapter.isError ? <div role="alert" className="space-y-5 font-sans text-base"><p>Não conseguimos carregar este capítulo.</p><Button onClick={() => void chapter.refetch()}>Tentar de novo</Button></div> : !chapter.data ? <div className="space-y-5 font-sans text-base"><p>Este capítulo não está disponível.</p><Button onClick={() => void chapter.refetch()}>Tentar de novo</Button></div> : <>
-          {paragraphs.length ? paragraphs.map((paragraph, index) => <div key={`${cap}-${preferences.grafia}-${index}`} className="relative"><span aria-hidden="true" className={`pointer-events-none absolute -left-3 top-1 h-6 w-[3px] rounded-full bg-brand transition-opacity duration-150 ${tracking.highlight === index ? "opacity-100" : "opacity-0"}`} /><span aria-live="polite" className={`pointer-events-none absolute -top-6 left-0 rounded-pill bg-brand-subtle px-2 py-[2px] font-sans text-[12px] leading-4 text-ink transition-opacity duration-150 ${tracking.highlight === index && tracking.labelVisible ? "opacity-100" : "opacity-0"}`}>Você parou aqui</span><p data-reading-paragraph>{paragraph}</p></div>) : <p>O texto deste capítulo não está disponível.</p>}
+          {paragraphs.length ? paragraphs.map((paragraph, index) => <div key={`${cap}-${preferences.grafia}-${index}`} className="relative"><span aria-hidden="true" className={`pointer-events-none absolute -left-3 top-1 h-6 w-[3px] rounded-full bg-brand transition-opacity duration-150 ${tracking.highlight === index ? "opacity-100" : "opacity-0"}`} /><span aria-live="polite" className={`pointer-events-none absolute -top-6 left-0 rounded-pill bg-brand-subtle px-2 py-[2px] font-sans text-[12px] leading-4 text-ink transition-opacity duration-150 ${tracking.highlight === index && tracking.labelVisible ? "opacity-100" : "opacity-0"}`}>Você parou aqui</span><p data-reading-paragraph data-index={index}>{marking && marks.highlights.length ? paragraphSegments(paragraph, starts[index] ?? 0, marks.highlights).map((part, n) => part.highlight ? <mark key={n} tabIndex={0} data-highlight={part.highlight.id} onClick={event => { event.stopPropagation(); setPending(null); setActive(part.highlight!); }} onKeyDown={event => { if (event.key === "Enter") setActive(part.highlight!); }} className={`reader-mark ${part.highlight.nota ? "reader-mark-note" : ""}`}>{part.text}</mark> : <span key={n}>{part.text}</span>) : paragraph}</p></div>) : <p>O texto deste capítulo não está disponível.</p>}
           <div className="mt-12 font-sans">{next ? <Button variant="primary" asChild className="h-auto min-h-12 max-w-full whitespace-normal px-6 py-3"><Link to="/ler/$slug" params={{ slug: book.slug }} search={{ cap: next.ordem }} resetScroll={false}>Próximo capítulo{next.minutos_leitura !== null ? ` · ≈ ${next.minutos_leitura} min` : ""}</Link></Button> : <Button variant="primary" disabled={!tracking.initialized} onClick={tracking.complete} className="h-auto min-h-12 max-w-full whitespace-normal px-6 py-3">Terminar</Button>}
           {!next && book.colecao && <Button variant="ghost" asChild className="mt-3 h-auto min-h-11 max-w-full whitespace-normal text-reader-ink"><Link to="/livro/$slug" params={{ slug: book.colecao.slug }}>Voltar a {book.colecao_titulo ?? book.colecao.titulo}</Link></Button>}</div>
         </>}
       </article>
     </main>
+    <HighlightBar pending={pending} active={active} busy={marks.add.isPending || marks.note.isPending || marks.remove.isPending}
+      onSave={async nota => { if (!pending) return; await marks.add.mutateAsync({ ...pending, nota }); window.getSelection()?.removeAllRanges(); setPending(null); }}
+      onNote={async nota => { if (!active) return; await marks.note.mutateAsync({ id: active.id, nota }); setActive(null); }}
+      onRemove={async () => { if (!active) return; await marks.remove.mutateAsync(active.id); setActive(null); }}
+      onClose={() => { setActive(null); setPending(null); window.getSelection()?.removeAllRanges(); }} />
     <footer aria-hidden={!barsVisible} className={`absolute inset-x-0 bottom-0 z-20 bg-reader-paper text-reader-ink transition-opacity ${barsVisible ? "visible opacity-100" : "invisible pointer-events-none opacity-0"}`}>
       <div role="progressbar" aria-label="Rolagem do capítulo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-[3px] w-full bg-reader-line"><div className="h-full bg-brand" style={{ width: `${percent}%` }} /></div>
       <p className="px-6 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 text-center font-sans text-[13px]">Cap. {currentIndex >= 0 ? currentIndex + 1 : cap} de {book.capitulos.length} · {percent}%</p>

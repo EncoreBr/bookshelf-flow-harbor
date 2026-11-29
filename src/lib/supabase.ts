@@ -1,5 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { getReaderBook, getReaderChapter, getAutor, getAutores, getCategorias, getExplorar, getLivro, getTrilhas, getVitrine } from "./catalog.functions";
+import { getChapterSupport, getReaderBook, getReaderChapter, getAutor, getAutores, getCategorias, getExplorar, getLivro, getTrilhas, getVitrine } from "./catalog.functions";
 import { normalizeExploreFilters, normalizeFilters, type ExploreFilters, type VitrineFilters } from "./catalog-rules";
 
 // Share the connected anon client rather than creating a second browser session.
@@ -38,4 +38,7 @@ export const readerBookOptions = (slug: string) => queryOptions({
 });
 export const readerChapterOptions = (livroId: number, ordem: number) => queryOptions({
   queryKey: ["reader-chapter", livroId, ordem], queryFn: () => getReaderChapter({ data: { livroId, ordem } }), staleTime: 300_000,
+});
+export const chapterSupportOptions = (capituloId: number) => queryOptions({
+  queryKey: ["chapter-support", capituloId], queryFn: () => getChapterSupport({ data: { capituloId } }), staleTime: 600_000,
 });
