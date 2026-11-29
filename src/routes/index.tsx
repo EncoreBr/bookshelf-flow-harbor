@@ -8,6 +8,7 @@ import { useVitrine, useTrilhas, vitrineOptions, trilhasOptions } from "@/lib/su
 import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
 import { ContinueReading } from "@/components/bookshelf/continue-reading";
+import { SavePlacePrompt } from "@/components/bookshelf/save-place-prompt";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead("Início", "Encontre leituras curtas e trilhas de clássicos em domínio público, no seu ritmo."),
@@ -28,7 +29,7 @@ function HomePage() {
   const { data: books } = useVitrine(SHORT_READS_FILTERS);
   const { data: trails } = useTrilhas();
   const starter = starters[0];
-  return <AppShell><div className="space-y-9">
+  return <AppShell><SavePlacePrompt /><div className="space-y-9">
     <ContinueReading fallback={<section aria-labelledby="starter-heading">
       <h1 id="starter-heading" className="mb-5 font-display text-2xl font-semibold">Comece por aqui</h1>
       {starter ? <article className="rounded-card border border-line bg-surface p-5 sm:p-6">
