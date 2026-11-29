@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const SAVE_INTERVAL_MS = 10_000;
 export const IDLE_MS = 120_000;
-export const COMPLETE_FRACTION = 0.995;
-export const RESUME_HIGHLIGHT_MS = 2000;
+export const MAX_UNFINISHED_FRACTION = 0.98;
+export const RESUME_HIGHLIGHT_MS = 3000;
 export const pointSchema = z.object({
   capitulo_id: z.number().int().positive(), posicao: z.number().min(0).max(1),
   pct_livro: z.number().min(0).max(1), lido_em: z.string().datetime(),
@@ -18,11 +18,23 @@ export function bookFraction(chapters: WeightedChapter[], chapterId: number, pos
   const before = weights.slice(0, index).reduce((sum, words) => sum + words, 0);
   return (before + (weights[index] ?? 0) * Math.max(0, Math.min(1, position))) / (total || chapters.length);
 }
-export function scrollPosition(top: number, height: number, viewport: number) {
-  return height <= viewport ? 0 : Math.max(0, Math.min(1, top / (height - viewport)));
+export function paragraphStarts(paragraphs: string[]) {
+  let offset = 0;
+  return paragraphs.map(text => { const start = offset; offset += text.length + 2; return start; });
 }
-export function resumeOffset(position: number, height: number, viewport: number) {
-  return Math.max(0, height - viewport) * Math.max(0, Math.min(1, position));
+export function textPosition(paragraphs: string[], index: number) {
+  const total = paragraphs.join("\n\n").length;
+  return total ? (paragraphStarts(paragraphs)[index] ?? 0) / total : 0;
+}
+export function paragraphAtPosition(paragraphs: string[], position: number) {
+  const character = Math.floor(Math.max(0, Math.min(1, position)) * paragraphs.join("\n\n").length + 0.000001);
+  const starts = paragraphStarts(paragraphs);
+  let index = 0;
+  for (let i = 0; i < starts.length; i++) if ((starts[i] ?? 0) <= character) index = i;
+  return index;
+}
+export function resumeParagraphOffset(paragraphTop: number, viewport: number) {
+  return Math.max(0, paragraphTop - viewport * 0.25);
 }
 export function sessionSeconds(start: number, end: number) {
   const seconds = Math.floor((end - start) / 1000);

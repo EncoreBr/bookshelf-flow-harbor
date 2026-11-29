@@ -45,10 +45,10 @@ function ReaderUnavailable() {
 function ReaderPage() {
   const { slug } = Route.useParams();
   const { cap } = Route.useSearch();
-  const { session } = useReadingSession();
+  const { identity } = useReadingSession();
   const { data: book } = useSuspenseQuery(readerBookOptions(slug));
   if (!book) return <ReaderUnavailable />;
-  return <ReaderContent key={`${book.id}:${session?.user.id ?? "guest"}`} book={book} cap={cap ?? 1} explicitCap={cap !== undefined} />;
+  return <ReaderContent key={`${book.id}:${identity}`} book={book} cap={cap ?? 1} explicitCap={cap !== undefined} />;
 }
 type ReaderBook = NonNullable<Awaited<ReturnType<typeof import("@/lib/catalog.functions").getReaderBook>>>;
 function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: number; explicitCap: boolean }) {
@@ -58,6 +58,7 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
   });
   const queryClient = useQueryClient();
   const { preferences, update } = useReaderPreferences();
+  const { failed } = useReadingSession();
   const scroller = useRef<HTMLElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -70,7 +71,7 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
   const barsVisible = !preferences.modo_foco || revealed || sheetOpen;
   const text = chapter.data ? (preferences.grafia === "original" ? chapter.data.texto_original : chapter.data.texto_atual) : "";
   const paragraphs = readerParagraphs(text);
-  const tracking = useReadingTracker({ book, cap, explicitCap, loaded: !!chapter.data, scroller, focus: preferences.modo_foco });
+  const tracking = useReadingTracker({ book, cap, explicitCap, loaded: !!chapter.data, scroller, focus: preferences.modo_foco, layoutKey: `${preferences.tamanho_fonte}:${preferences.tema}:${preferences.grafia}` });
   function clearTimer() { if (timer.current) clearTimeout(timer.current); }
   function reveal() {
     clearTimer(); setRevealed(true);
@@ -94,6 +95,7 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
       if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "PageDown" || event.key === "PageUp") {
         event.preventDefault();
         const direction = event.key === "ArrowUp" || event.key === "PageUp" ? -1 : 1;
+        tracking.activity(false);
         element.scrollBy({ top: direction * (event.key.startsWith("Page") ? element.clientHeight * 0.85 : 48), behavior: "auto" });
       }
     };
@@ -126,16 +128,17 @@ function ReaderContent({ book, cap, explicitCap }: { book: ReaderBook; cap: numb
       </Link></li>)}</ul>}</ReaderSheet>
       <ReaderSheet title="Ajustes de leitura" label="Ajustes de leitura" trigger="Aa" onVisibilityChange={sheetVisibility}>{() => <ReaderSettings preferences={preferences} update={update} />}</ReaderSheet>
     </header>
-    <main ref={scroller} tabIndex={0} aria-label="Texto do capítulo" onPointerDown={() => tracking.activity(false)} onKeyDown={() => tracking.activity(false)} onScroll={event => { setPercent(chapterScrollPercent(event.currentTarget.scrollTop, event.currentTarget.scrollHeight, event.currentTarget.clientHeight)); tracking.activity(true); }}
+    <main ref={scroller} tabIndex={0} aria-label="Texto do capítulo" onPointerDown={() => tracking.activity(false)} onTouchMove={() => tracking.activity(false)} onWheel={() => tracking.activity(false)} onKeyDown={() => tracking.activity(false)} onScroll={event => { setPercent(chapterScrollPercent(event.currentTarget.scrollTop, event.currentTarget.scrollHeight, event.currentTarget.clientHeight)); tracking.activity(true); }}
       onClick={event => {
         if (!preferences.modo_foco || event.target instanceof HTMLElement && event.target.closest("a,button")) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX >= bounds.left + bounds.width * 0.15 && event.clientX <= bounds.left + bounds.width * 0.85) reveal();
       }} className="ui-control h-full overflow-y-auto overscroll-y-contain px-6 pb-24 pt-24 outline-none">
       <article className="reader-column font-display">
+        {failed && <p role="status" className="mb-5 font-sans text-[13px] text-reader-ink">Não conseguimos salvar seu lugar agora; ele fica guardado neste aparelho.</p>}
         <h1 className="mb-8 font-display text-[22px] font-semibold leading-snug">{title}</h1>
         {chapter.isPending ? <div role="status" aria-label="Carregando capítulo" className="space-y-5 motion-safe:animate-pulse">{[1, 2, 3, 4, 5].map(n => <div key={n} className="h-4 rounded-sm bg-reader-line" />)}</div> : chapter.isError ? <div role="alert" className="space-y-5 font-sans text-base"><p>Não conseguimos carregar este capítulo.</p><Button onClick={() => void chapter.refetch()}>Tentar de novo</Button></div> : !chapter.data ? <div className="space-y-5 font-sans text-base"><p>Este capítulo não está disponível.</p><Button onClick={() => void chapter.refetch()}>Tentar de novo</Button></div> : <>
-          {paragraphs.length ? paragraphs.map((paragraph, index) => <div key={`${cap}-${preferences.grafia}-${index}`} className="relative"><span aria-hidden="true" className={`pointer-events-none absolute inset-0 rounded-sm bg-brand-subtle transition-opacity duration-150 ${tracking.highlight === index ? "opacity-100" : "opacity-0"}`} /><span aria-live="polite" className={`pointer-events-none sticky top-16 z-10 block h-0 font-sans text-[12px] text-ink transition-opacity duration-150 ${tracking.highlight === index ? "opacity-100" : "opacity-0"}`}><span className="rounded-sm bg-brand-subtle">{tracking.highlight === index ? "Você parou aqui" : ""}</span></span><p data-reading-paragraph className={`relative ${tracking.highlight === index ? "text-ink" : ""}`}>{paragraph}</p></div>) : <p>O texto deste capítulo não está disponível.</p>}
+          {paragraphs.length ? paragraphs.map((paragraph, index) => <div key={`${cap}-${preferences.grafia}-${index}`} className="relative"><span aria-hidden="true" className={`pointer-events-none absolute -left-3 top-1 h-6 w-[3px] rounded-full bg-brand transition-opacity duration-150 ${tracking.highlight === index ? "opacity-100" : "opacity-0"}`} /><span aria-live="polite" className={`pointer-events-none absolute -top-6 left-0 rounded-pill bg-brand-subtle px-2 py-[2px] font-sans text-[12px] leading-4 text-ink transition-opacity duration-150 ${tracking.highlight === index && tracking.labelVisible ? "opacity-100" : "opacity-0"}`}>Você parou aqui</span><p data-reading-paragraph>{paragraph}</p></div>) : <p>O texto deste capítulo não está disponível.</p>}
           <div className="mt-12 font-sans">{next ? <Button variant="primary" asChild className="h-auto min-h-12 max-w-full whitespace-normal px-6 py-3"><Link to="/ler/$slug" params={{ slug: book.slug }} search={{ cap: next.ordem }} resetScroll={false}>Próximo capítulo{next.minutos_leitura !== null ? ` · ≈ ${next.minutos_leitura} min` : ""}</Link></Button> : <Button variant="primary" disabled={!tracking.initialized} onClick={tracking.complete} className="h-auto min-h-12 max-w-full whitespace-normal px-6 py-3">Terminar</Button>}
           {!next && book.colecao && <Button variant="ghost" asChild className="mt-3 h-auto min-h-11 max-w-full whitespace-normal text-reader-ink"><Link to="/livro/$slug" params={{ slug: book.colecao.slug }}>Voltar a {book.colecao_titulo ?? book.colecao.titulo}</Link></Button>}</div>
         </>}

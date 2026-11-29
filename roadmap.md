@@ -29,3 +29,8 @@
 - [x] Registrar sessões e conclusão; integrar Início e página do livro.
 - [x] Testar cálculos, isolamento por usuário, retomada local e conclusão com livro real.
 - [ ] Verificar gravação e leitura de progresso, sessões, Continuar no Início e tempo total em conta real — bloqueado: Supabase externo sem sessão disponível e login anônimo desativado.
+
+- [ ] Centralizar login anônimo e enviar fila local após obter sessão.
+- [ ] Impedir conclusão por rolagem; terminar somente por ação explícita.
+- [ ] Retomar pelo caractere do parágrafo com fontes carregadas e marcador sutil.
+- [ ] Testar login, fila, retomada em fontes diferentes e ausência de conclusão automática.

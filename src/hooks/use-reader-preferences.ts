@@ -4,17 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/lib/supabase";
 import { getReaderPreferences, saveReaderPreferences } from "@/lib/reader-preferences.functions";
 import { DEFAULT_READER_PREFERENCES, parsePreferences, READER_STORAGE_KEY, type ReaderPreferences } from "@/lib/reader-rules";
-
-// Invoked after hydration, never during SSR. Deduplicates StrictMode and reader remounts.
-let anonymousSession: Promise<string | null> | null = null;
-async function readerSession() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session.user.id;
-  if (!anonymousSession) anonymousSession = supabase.auth.signInAnonymously()
-    .then(result => result.data.user?.id ?? null).catch(() => null)
-    .finally(() => { anonymousSession = null; });
-  return anonymousSession;
-}
+import { useReadingSession } from "./use-reading-data";
 function localPreferences() {
   try { return parsePreferences(JSON.parse(localStorage.getItem(READER_STORAGE_KEY) ?? "null")); }
   catch { return DEFAULT_READER_PREFERENCES; }
@@ -26,7 +16,8 @@ export function useReaderPreferences() {
   const [preferences, setPreferences] = useState(DEFAULT_READER_PREFERENCES);
   const current = useRef(preferences);
   const changed = useRef(false);
-  const userId = useRef<string | null>(null);
+  const { session, ready } = useReadingSession();
+  const userId = session?.user.id ?? null;
   const load = useServerFn(getReaderPreferences);
   const save = useServerFn(saveReaderPreferences);
   const client = useQueryClient();
@@ -48,26 +39,21 @@ export function useReaderPreferences() {
     if (!changed.current) { current.current = local; setPreferences(local); }
     void (async () => {
       try {
-        const id = await readerSession();
-        if (disposed || !id) return;
-        userId.current = id;
+        const id = userId;
+        if (disposed || !ready || !id) return;
         if (changed.current) { persist.current({ preferences: current.current, owner: id }); return; }
         const remote = await client.fetchQuery({ queryKey: ["reader-preferences", id], queryFn: () => load(), staleTime: 60_000 });
         if (disposed || changed.current) return;
         current.current = remote; setPreferences(remote); saveLocal(remote);
       } catch { /* Anonymous login or persistence may be unavailable; local preferences still work. */ }
     })();
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") userId.current = null;
-      if (event === "SIGNED_IN") userId.current = session?.user.id ?? null;
-    });
-    return () => { disposed = true; data.subscription.unsubscribe(); };
-  }, [client, load]);
+    return () => { disposed = true; };
+  }, [client, load, ready, userId]);
   function update(next: Partial<ReaderPreferences>) {
     changed.current = true;
     const value = parsePreferences({ ...current.current, ...next });
     current.current = value; setPreferences(value); saveLocal(value);
-    if (userId.current) mutation.mutate({ preferences: value, owner: userId.current });
+    if (userId) mutation.mutate({ preferences: value, owner: userId });
   }
   return { preferences, update };
 }

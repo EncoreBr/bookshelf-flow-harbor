@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Database } from "@/integrations/supabase/types";
-import type { ReadingPoint } from "./reading-progress";
+import { acknowledgePoint, newestPoint, pendingPoint, storePoint, type ReadingPoint } from "./reading-progress";
 import { z } from "zod";
 
 export type ReadingInsert = Omit<Database["public"]["Tables"]["sessoes_leitura"]["Insert"], "anonima" | "id">;
@@ -11,14 +11,74 @@ const sessionSchema = z.object({
   dispositivo: z.enum(["celular", "tablet", "desktop"]), modo_foco: z.boolean(),
 });
 export function pendingSessions(owner: string | null, bookId: number): ReadingInsert[] {
-  if (!owner) return [];
   try {
-    const parsed = sessionSchema.array().safeParse(JSON.parse(localStorage.getItem(`bookshelf-sessions:${owner}:${bookId}`) ?? "[]"));
-    return parsed.success ? parsed.data.filter(row => row.user_id === owner && row.livro_id === bookId) : [];
+    const parsed = sessionSchema.array().safeParse(JSON.parse(localStorage.getItem(`bookshelf-sessions:${owner ?? "guest"}:${bookId}`) ?? "[]"));
+    return parsed.success ? parsed.data.filter(row => row.user_id === (owner ?? "guest") && row.livro_id === bookId) : [];
   } catch { return []; }
 }
-export function storeSessions(owner: string, bookId: number, rows: ReadingInsert[]) {
-  try { localStorage.setItem(`bookshelf-sessions:${owner}:${bookId}`, JSON.stringify(rows)); } catch { /* Reading stays available. */ }
+export function storeSessions(owner: string | null, bookId: number, rows: ReadingInsert[]) {
+  try { localStorage.setItem(`bookshelf-sessions:${owner ?? "guest"}:${bookId}`, JSON.stringify(rows)); } catch { /* Reading stays available. */ }
+}
+export function enqueueSession(owner: string | null, bookId: number, row: ReadingInsert) {
+  storeSessions(owner, bookId, [...pendingSessions(owner, bookId), row]);
+}
+function queuedBooks(owner: string | null) {
+  const ids = new Set<number>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) ?? "";
+      for (const prefix of [`bookshelf-point-pending:${owner ?? "guest"}:`, `bookshelf-sessions:${owner ?? "guest"}:`]) {
+        if (key.startsWith(prefix)) {
+          const id = Number(key.slice(prefix.length));
+          if (Number.isInteger(id) && id > 0) ids.add(id);
+        }
+      }
+    }
+  } catch { /* Storage may be unavailable. */ }
+  return [...ids];
+}
+export function claimGuestReading(owner: string) {
+  for (const bookId of queuedBooks(null)) {
+    const guest = pendingPoint(null, bookId);
+    const newest = newestPoint(pendingPoint(owner, bookId), guest);
+    if (newest) storePoint(owner, bookId, newest);
+    const sessions = pendingSessions(null, bookId).map(row => ({ ...row, user_id: owner }));
+    if (sessions.length) storeSessions(owner, bookId, [...pendingSessions(owner, bookId), ...sessions]);
+    try {
+      localStorage.removeItem(`bookshelf-point:guest:${bookId}`);
+      localStorage.removeItem(`bookshelf-point-pending:guest:${bookId}`);
+      localStorage.removeItem(`bookshelf-sessions:guest:${bookId}`);
+    } catch { /* Reading remains usable. */ }
+  }
+}
+// Serialize drains across the provider and reader to avoid duplicate INSERTs.
+let drain: Promise<number[]> | null = null;
+export function flushReadingQueue(session: Session, keepalive = false): Promise<number[]> {
+  if (drain) return drain.then(() => flushReadingQueue(session, keepalive));
+  const run = async () => {
+    const owner = session.user.id;
+    const current = await supabase.auth.getSession();
+    if (current.data.session?.user.id !== owner) return [];
+    claimGuestReading(owner);
+    const changed: number[] = [];
+    for (const bookId of queuedBooks(owner)) {
+      const point = pendingPoint(owner, bookId);
+      if (point && await writeReading(session, "progresso", { ...point, livro_id: bookId, user_id: owner }, keepalive)) {
+        acknowledgePoint(owner, bookId, point); changed.push(bookId);
+      }
+      const rows = pendingSessions(owner, bookId);
+      for (const row of rows) {
+        if (!await writeReading(session, "sessoes_leitura", row, keepalive)) break;
+        const remaining = pendingSessions(owner, bookId);
+        const index = remaining.findIndex(item => item.inicio === row.inicio && item.fim === row.fim);
+        if (index >= 0) remaining.splice(index, 1);
+        storeSessions(owner, bookId, remaining); changed.push(bookId);
+      }
+    }
+    return changed;
+  };
+  drain = run().catch(() => []).finally(() => { drain = null; });
+  return drain;
 }
 export async function writeReading(session: Session, table: "progresso" | "sessoes_leitura", row: ReadingPoint & { livro_id: number; user_id: string } | ReadingInsert, keepalive = false) {
   if (row.user_id !== session.user.id) return false;

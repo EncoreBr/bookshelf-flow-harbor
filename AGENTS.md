@@ -40,6 +40,6 @@ use the editor.
 
 - Reader routes fetch chapter and collection-story metadata, the current body and one next chapter body through public catalog server functions; full-book or collection text is never loaded at once.
 - Reader preferences use authenticated server functions with the shared session and bearer middleware; anonymous sign-in failure falls back to guarded localStorage.
-- Private reading data uses a hydrated session provider and user-keyed queries; writes use the browser session with bearer-authenticated keepalive on exit, preventing public SSR access and cross-user cache reuse.
-- Reading tracking stays in a dedicated hook with pure weighted-progress rules; chapter bodies remain demand-loaded while word counts are metadata.
+- Private reading data uses a hydrated session provider that owns the single anonymous-login attempt and user-keyed queries; local guest queues are claimed and drained with the resulting browser session, never during SSR.
+- Reading tracking uses paragraph character offsets after fonts load; only explicit completion writes 100%, while user-scroll progress is capped at 98% to prevent accidental completion.
 - Reader layout and colors are isolated from AppShell and use scoped reader tokens; chapter selection stays in validated URL search.
