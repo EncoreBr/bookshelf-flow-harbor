@@ -19,7 +19,7 @@ describe("Salve seu lugar", () => {
   it("traduz erros do Supabase sem culpar a leitora", () => {
     expect(authErrorMessage(new Error("A user with this email address has already been registered"))).toMatch(/já tem conta/);
     expect(authErrorMessage({ message: "Manual linking is disabled" })).toMatch(/Google/);
-    expect(authErrorMessage(new Error("qualquer coisa"))).toMatch(/Tente de novo/);
+    expect(authErrorMessage(new Error("qualquer coisa"))).toMatch(/Tente de novo.*qualquer coisa/);
   });
   it("valida e-mail", () => {
     expect(EMAIL.test("leitora@exemplo.com")).toBe(true);
