@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BookOpen, Check, Compass, Home, Library, LoaderCircle, User, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -28,8 +28,13 @@ export function ProgressBar({ value, loading, disabled, className }: ViewState &
     </div><span className="min-w-10 text-right text-[13px] tabular-nums text-ink-muted">{loading ? "…" : `${Math.round(progress)}%`}</span>
   </div>;
 }
+/** Nº de letras da palavra mais longa (mínimo 6): dimensiona a letra da capa para não partir palavras. */
+export function longestWord(text: string, minimum = 6) {
+  return Math.max(minimum, ...text.split(/[\s\-–—]+/).map(word => [...word].length));
+}
 export function BookCover({ title, author, variant = "brand", size = "medium", className, loading, disabled }: ViewState & { title: string; author: string; variant?: "brand" | "deep" | "paper"; size?: "small" | "medium" | "large" | "custom" }) {
-  return <div role="img" aria-label={`${title}, ${author}`} aria-busy={loading || undefined} className={cn("cover relative shrink-0", `cover-${variant}`, size !== "custom" && `cover-${size}`, disabled && "opacity-50", className)}>
+  const fit = { "--longa": longestWord(title), "--longa-autor": longestWord(author, 8) } as CSSProperties;
+  return <div role="img" aria-label={`${title}, ${author}`} aria-busy={loading || undefined} style={fit} className={cn("cover relative shrink-0", `cover-${variant}`, size !== "custom" && `cover-${size}`, disabled && "opacity-50", className)}>
     <div className="cover-spine absolute inset-y-0 left-0" />
     <div className="cover-copy absolute inset-0 flex flex-col justify-between">
       <span className="cover-title font-display font-semibold">{loading ? "…" : title}</span>

@@ -164,9 +164,19 @@ h1, h2, h3 { font-family: var(--font-display); }
 .cover-paper { background: var(--cover-paper); color: var(--cover-ink); }
 .cover-spine { background: var(--cover-spine); width: 22%; }
 .cover-copy { padding: 14% 10% 12% 29%; }
-.cover-title { font-size: 17px; line-height: 1.25; overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
-.cover-author { font-size: 13px; line-height: 1.4; }
-@container (min-width: 90px) and (max-width: 130px) { .cover-title { font-size: 13px; } }
+/* Título e autor nunca quebram no meio da palavra: o tamanho da letra é calculado para a
+   palavra mais longa caber na largura útil da capa (61% da largura), em qualquer tamanho
+   de capa e de tela. --longa e --longa-autor vêm do componente (nº de letras). */
+.cover-title {
+  font-size: clamp(9px, min(13.5cqi, calc(100cqi / var(--longa, 8))), 22px);
+  line-height: 1.2; overflow-wrap: normal; word-break: keep-all; hyphens: manual;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
+}
+.cover-author {
+  font-size: clamp(8px, min(9.5cqi, calc(108cqi / var(--longa-autor, 10))), 14px);
+  line-height: 1.3; overflow-wrap: normal; word-break: keep-all;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
 @container (max-width: 89.99px) { .cover-copy { display: none; } }
 .cover-small { width: 72px; }
 .cover-medium { width: 120px; }
