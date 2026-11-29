@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Define all visual roles in src/styles.css and use semantic utilities; this keeps the two themes consistent without introducing extra colors.
+- Keep reusable reading UI in src/components/bookshelf and its review in /componentes; redirect / to that review until app screens are requested.
+- Use Radix Dialog for bottom sheets; it supplies focus trapping, Escape dismissal and focus restoration.

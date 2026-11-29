@@ -1,0 +1,3 @@
+- [x] Configurar temas, fontes e raios do BookShelf.
+- [x] Criar os oito componentes e a revisão em /componentes.
+- [x] Verificar controles, acessibilidade e telas estreitas.
