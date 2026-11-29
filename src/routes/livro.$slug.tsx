@@ -5,6 +5,7 @@ import { AppShell } from "@/components/bookshelf/app-shell";
 import { CatalogError, CatalogNotFound, HomeSkeleton } from "@/components/bookshelf/catalog-states";
 import { BookCover, BottomSheet, LevelBadge } from "@/components/bookshelf/reading-ui";
 import { Button } from "@/components/ui/button";
+import { useShelfToggle } from "@/hooks/use-shelf";
 import { livroOptions } from "@/lib/supabase";
 import { formatReadingTime } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
@@ -56,7 +57,7 @@ function BookPage() {
       </BottomSheet></div>}
       <div className="mt-6 flex gap-3">
         <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }}><BookOpen aria-hidden="true" />{progress.data ? `Continuar · ${Math.round(progress.data.pct_livro * 100)}%` : "Ler agora"}</Link></Button>
-        <Button variant="secondary" size="icon" aria-label="Salvar na estante"><Bookmark aria-hidden="true" /></Button>
+        <SaveToShelf bookId={book.id} />
       </div>
     </section>
 
@@ -86,4 +87,18 @@ function BookPage() {
       </li>)}</ul>
     </section>}
   </div></AppShell>;
+}
+
+function SaveToShelf({ bookId }: { bookId: number }) {
+  const shelf = useShelfToggle(bookId);
+  const estado = shelf.entry?.estado ?? null;
+  const fixo = estado === "lendo" || estado === "lido";
+  const label = estado === "lido" ? "Livro lido, está na sua estante" : estado === "lendo" ? "Lendo, está na sua estante" : estado ? "Remover de Quero ler" : "Salvar em Quero ler";
+  return <span className="contents">
+    <Button variant="secondary" size="icon" aria-label={label} aria-pressed={!!estado} disabled={!shelf.ready || fixo} loading={shelf.pending}
+      onClick={shelf.toggle} className={estado ? "border-brand bg-brand-subtle" : undefined}>
+      <Bookmark aria-hidden="true" className={estado ? "fill-current" : undefined} />
+    </Button>
+    <span role="status" className="sr-only">{shelf.failed ? "Não conseguimos atualizar sua estante." : estado === "quero_ler" ? "Salvo em Quero ler." : ""}</span>
+  </span>;
 }
