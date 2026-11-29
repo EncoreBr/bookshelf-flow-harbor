@@ -95,9 +95,7 @@ function ExplorePage() {
     {browse ? <>
       <section aria-labelledby="authors-heading" className="space-y-4"><h2 id="authors-heading" className="font-display text-xl font-semibold">Autores</h2>
         {authors.isPending ? <SectionLoading /> : authors.isError ? <SectionError authors retry={() => void authors.refetch()} /> : authors.data.length ? <CatalogCarousel label="Autores" authors>{authors.data.map(author => <li key={author.id} className="w-40 shrink-0 snap-start">
-          <Button variant="ghost" asChild className="h-full min-h-48 w-full flex-col items-start justify-start gap-3 whitespace-normal rounded-[var(--radius-card)] border border-line bg-surface p-4 text-left no-underline hover:border-line-strong hover:bg-surface">
-            <Link to="/autor/$slug" params={{ slug: author.slug }}><AuthorMonogram name={author.nome} /><span className="w-full break-words text-sm font-semibold">{author.nome}</span><AuthorIdentity author={author} /></Link>
-          </Button>
+          <Link to="/autor/$slug" params={{ slug: author.slug }} className="ui-control flex min-h-11 text-sm text-ink h-full min-h-48 w-full flex-col items-start justify-start gap-3 whitespace-normal rounded-card border border-line bg-surface p-4 text-left no-underline hover:border-line-strong hover:bg-surface font-semibold"><AuthorMonogram name={author.nome} /><span className="w-full break-words text-sm font-semibold">{author.nome}</span><AuthorIdentity author={author} /></Link>
         </li>)}</CatalogCarousel> : <SectionEmpty>Nenhum autor disponível no momento.</SectionEmpty>}
       </section>
       <section aria-labelledby="short-reads-heading" className="space-y-4"><h2 id="short-reads-heading" className="font-display text-xl font-semibold">Leituras curtas · até 15 minutos</h2>

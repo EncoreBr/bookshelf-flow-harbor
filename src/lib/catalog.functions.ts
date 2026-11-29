@@ -40,7 +40,7 @@ export const getVitrine = createServerFn({ method: "GET" })
 
 export const getTrilhas = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await publicClient().from("trilhas")
-    .select("id,slug,titulo,descricao,trilhas_livros(ordem,vitrine_livros(id,slug,titulo,autores,capa_variante))")
+    .select("id,slug,titulo,descricao,trilhas_livros(ordem,vitrine_livros(id,slug,titulo,autores,capa_variante,tipo))")
     .eq("publicada", true).order("ordem", { ascending: true });
   if (error) throw new Error("Não conseguimos carregar os livros.");
   return (data ?? []).map(trail => ({
@@ -48,7 +48,7 @@ export const getTrilhas = createServerFn({ method: "GET" }).handler(async () => 
     livros: trail.trilhas_livros.sort((a, b) => a.ordem - b.ordem).flatMap(item => {
       const book = item.vitrine_livros;
       return book?.id !== null && book?.id !== undefined && book.slug && book.titulo
-        ? [{ id: book.id, slug: book.slug, titulo: book.titulo, autores: book.autores, capa_variante: book.capa_variante }] : [];
+        ? [{ id: book.id, slug: book.slug, titulo: book.titulo, autores: book.autores, capa_variante: book.capa_variante, tipo: book.tipo }] : [];
     }),
   }));
 });

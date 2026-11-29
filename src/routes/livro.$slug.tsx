@@ -66,25 +66,21 @@ function BookPage() {
     {book.contos.length > 0 && <section aria-labelledby="stories-heading">
       <h2 id="stories-heading" className="mb-3 font-display text-xl font-semibold">Contos deste livro</h2>
       <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5">{book.contos.map(story => <li key={story.id}>
-        <Button variant="ghost" asChild className="h-auto min-h-11 w-full justify-between gap-4 whitespace-normal rounded-md px-0 py-3 text-left no-underline hover:bg-transparent">
-          <Link to="/livro/$slug" params={{ slug: story.slug }}>
+        <Link to="/livro/$slug" params={{ slug: story.slug }} className="ui-control flex min-h-11 text-sm text-ink h-auto min-h-11 w-full justify-between gap-4 whitespace-normal rounded-md px-0 py-3 text-left no-underline hover:bg-transparent font-semibold">
             <span className="break-words font-semibold">{story.titulo}</span>
             <span className="shrink-0 text-[13px] font-normal text-ink-muted">{story.minutos_leitura !== null ? `≈ ${story.minutos_leitura} min` : "Tempo não informado"}</span>
           </Link>
-        </Button>
       </li>)}</ul>
     </section>}
 
     {book.maisDoAutor.length > 0 && <section aria-labelledby="more-heading">
       <h2 id="more-heading" className="mb-5 font-display text-xl font-semibold">Mais de {book.autorPrincipal}</h2>
       <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1">{book.maisDoAutor.map(related => <li key={related.id} className="w-[108px] shrink-0 snap-start">
-        <Button variant="ghost" asChild className="h-auto w-full min-w-0 flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
-          <Link to="/livro/$slug" params={{ slug: related.slug }}>
+        <Link to="/livro/$slug" params={{ slug: related.slug }} className="ui-control flex min-h-11 text-sm text-ink h-auto w-full min-w-0 flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
             <BookCover title={related.titulo} author={related.autores ?? ""} variant={related.capa_variante ?? "brand"} className="h-[150px] w-[108px]" />
             <span className="w-full break-words text-sm font-semibold leading-snug">{related.titulo}</span>
             {related.minutos_leitura !== null && <span className="text-[13px] text-ink-muted">≈ {related.minutos_leitura} min</span>}
           </Link>
-        </Button>
       </li>)}</ul>
     </section>}
   </div></AppShell>;

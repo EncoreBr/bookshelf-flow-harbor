@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BookCard, BookCover } from "./reading-ui";
-import { authorInitials, authorYears } from "@/lib/catalog-rules";
+import { authorInitials, authorYears, countLabel } from "@/lib/catalog-rules";
 import { autorOptions } from "@/lib/supabase";
 
 export function SectionLoading() {
@@ -29,22 +29,20 @@ export function CatalogCarousel({ label, children, authors = false }: { label: s
 type CoverBook = { id: number; slug: string; titulo: string; autores: string | null; capa_variante: "brand" | "deep" | "paper" | null; minutos_leitura: number | null; colecao_titulo?: string | null };
 export function CoverCarousel({ label, books, showAuthor = false }: { label: string; books: CoverBook[]; showAuthor?: boolean }) {
   return <CatalogCarousel label={label}>{books.map(book => <li key={book.id} className="w-[108px] shrink-0 snap-start">
-    <Button variant="ghost" asChild className="h-auto w-full min-w-0 flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
-      <Link to="/livro/$slug" params={{ slug: book.slug }}>
+    <Link to="/livro/$slug" params={{ slug: book.slug }} className="ui-control flex min-h-11 text-sm text-ink h-auto w-full min-w-0 flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
         <BookCover title={book.titulo} author={book.autores ?? ""} size="custom" variant={book.capa_variante ?? "brand"} className="h-[150px] w-[108px]" />
         <span className="w-full break-words text-sm font-semibold leading-snug">{book.titulo}</span>
         {showAuthor && <span className="text-[13px] text-ink-muted">{book.autores}</span>}
         {showAuthor && book.colecao_titulo && <span className="text-[13px] text-ink-muted">de {book.colecao_titulo}</span>}
         {!showAuthor && <span className="text-[13px] text-ink-muted">{book.minutos_leitura !== null ? `≈ ${book.minutos_leitura} min` : "Tempo não informado"}</span>}
       </Link>
-    </Button>
   </li>)}</CatalogCarousel>;
 }
 export function AuthorMonogram({ name, large = false }: { name: string; large?: boolean }) {
   return <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-brand-subtle font-display font-semibold text-ink ${large ? "size-[72px] text-2xl" : "size-12 text-lg"}`}>{authorInitials(name)}</span>;
 }
 export function AuthorIdentity({ author }: { author: { nome: string; ano_nascimento: number | null; ano_morte: number | null; obras: number; contos: number } }) {
-  return <><span className="text-[13px] font-normal text-ink-muted">{authorYears(author.ano_nascimento, author.ano_morte)}</span><span className="text-[13px] font-normal text-ink-muted">{author.obras} obras · {author.contos} contos</span></>;
+  return <><span className="text-[13px] font-normal text-ink-muted">{authorYears(author.ano_nascimento, author.ano_morte)}</span><span className="text-[13px] font-normal text-ink-muted">{countLabel(author.obras, "obra", "obras")} · {countLabel(author.contos, "conto", "contos")}</span></>;
 }
 export function AuthorWorksSection({ slug, name }: { slug: string; name: string }) {
   const query = useQuery(autorOptions(slug));

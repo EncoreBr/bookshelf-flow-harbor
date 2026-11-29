@@ -78,3 +78,11 @@ export function authorInitials(name: string) {
 export function authorYears(birth: number | null, death: number | null) {
   return birth !== null && death !== null ? `${birth}–${death}` : birth !== null ? `Nasc. ${birth}` : death !== null ? `Fal. ${death}` : "Anos não informados";
 }
+
+export function countLabel(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+export function trailCountLabel(books: ReadonlyArray<{ tipo: string | null }>) {
+  const storiesOnly = books.length > 0 && books.every(book => book.tipo === "conto");
+  return countLabel(books.length, storiesOnly ? "conto" : "livro", storiesOnly ? "contos" : "livros");
+}

@@ -5,7 +5,7 @@ import { BookCover, LevelBadge } from "@/components/bookshelf/reading-ui";
 import { AppShell } from "@/components/bookshelf/app-shell";
 import { CatalogEmpty, CatalogError, CatalogNotFound, HomeSkeleton } from "@/components/bookshelf/catalog-states";
 import { useVitrine, useTrilhas, vitrineOptions, trilhasOptions } from "@/lib/supabase";
-import { STARTER_FILTERS, SHORT_READS_FILTERS } from "@/lib/catalog-rules";
+import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/")({
@@ -48,30 +48,30 @@ function HomePage() {
       <h2 id="short-heading" className="mb-5 font-display text-xl font-semibold leading-snug">Leituras curtas · até 15 minutos</h2>
       {books.length ? <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1">
         {books.map(book => <li key={book.id} className="w-[108px] shrink-0 snap-start">
-          <Button variant="ghost" asChild className="h-auto min-w-0 w-full flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
-            <Link to="/livro/$slug" params={{ slug: book.slug }}>
+          <Link to="/livro/$slug" params={{ slug: book.slug }} className="ui-control flex min-h-11 text-sm text-ink h-auto min-w-0 w-full flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
               <BookCover title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} className="h-[150px] w-[108px]" />
               <span className="w-full break-words text-sm font-semibold leading-snug">{book.titulo}</span>
               <span className="w-full break-words text-[13px] leading-snug text-ink-muted">{book.autores}</span>
               {book.colecao_titulo && <span className="w-full break-words text-[13px] leading-snug text-ink-muted">de {book.colecao_titulo}</span>}
             </Link>
-          </Button>
         </li>)}
       </ul> : <CatalogEmpty />}
     </section>
     {trails.length > 0 && <section aria-labelledby="trails-heading">
       <h2 id="trails-heading" className="mb-5 font-display text-xl font-semibold">Por onde começar</h2>
       <ul className="space-y-4">{trails.map(trail => <li key={trail.id}>
-        <Button variant="secondary" asChild className="h-auto w-full justify-start whitespace-normal rounded-card border-line p-5 text-left font-normal">
-          <Link to="/trilha/$slug" params={{ slug: trail.slug }} className="flex flex-wrap gap-5">
-            <div className="min-w-0 flex-1 basis-48 space-y-2">
+        <Link to="/trilha/$slug" params={{ slug: trail.slug }} className="ui-control block rounded-card border border-line bg-surface p-5 text-left no-underline hover:border-line-strong">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div className="min-w-0 flex-1 space-y-2">
               <h3 className="break-words font-display text-lg font-semibold">{trail.titulo}</h3>
               {trail.descricao && <p className="text-sm leading-relaxed text-ink-muted">{trail.descricao}</p>}
-              <p className="flex items-center gap-2 text-[13px] text-ink-muted">{trail.livros.length} {trail.livros.length === 1 ? "livro" : "livros"}<ArrowRight aria-hidden="true" /></p>
             </div>
-            <div className="flex gap-2">{trail.livros.slice(0, 3).map(book => <BookCover key={book.id} title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} size="small" className="w-11" />)}</div>
-          </Link>
-        </Button>
+            <div className="flex items-center justify-between gap-4 sm:shrink-0 sm:flex-col sm:items-end">
+              <div className="flex gap-[6px]">{trail.livros.slice(0, 3).map(book => <BookCover key={book.id} title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} size="custom" className="h-14 w-10" />)}</div>
+              <p className="flex shrink-0 items-center gap-2 text-[13px] text-ink-muted">{trailCountLabel(trail.livros)}<ArrowRight aria-hidden="true" className="size-4" /></p>
+            </div>
+          </div>
+        </Link>
       </li>)}</ul>
     </section>}
   </div></AppShell>;

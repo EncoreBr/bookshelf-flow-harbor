@@ -13,3 +13,6 @@
 - [x] Corrigir bordas e busca fluida do Explorar.
 - [x] Adicionar modo Navegar, filtros de tipo e página do autor.
 - [x] Verificar dados reais, estados, teclado e navegação.
+
+- [x] Corrigir cartão de trilha, plurais e links de conteúdo sem Button.
+- [x] Verificar contagens, visual e navegação.

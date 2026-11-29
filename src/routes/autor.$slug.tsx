@@ -38,9 +38,7 @@ function AuthorPage() {
     <section aria-labelledby="author-stories"><h2 id="author-stories" className="mb-5 font-display text-xl font-semibold">Contos</h2>
       {author.livros.contos.length ? <div className="space-y-6">{author.livros.contos.map(group => <div key={group.id}>
         <h3 className="mb-3 font-display text-lg font-semibold">{group.titulo}</h3>
-        <ul className="divide-y divide-line">{group.livros.map(book => <li key={book.id}><Button variant="ghost" asChild className="h-auto min-h-11 w-full justify-between gap-4 whitespace-normal rounded-sm px-1 py-3 text-left no-underline">
-          <Link to="/livro/$slug" params={{ slug: book.slug }}><span className="min-w-0 break-words">{book.titulo}</span><span className="shrink-0 text-[13px] font-normal text-ink-muted">{book.minutos_leitura !== null ? `≈ ${book.minutos_leitura} min` : "Tempo não informado"}</span></Link>
-        </Button></li>)}</ul>
+        <ul className="divide-y divide-line">{group.livros.map(book => <li key={book.id}><Link to="/livro/$slug" params={{ slug: book.slug }} className="ui-control flex min-h-11 text-sm text-ink h-auto min-h-11 w-full justify-between gap-4 whitespace-normal rounded-sm px-1 py-3 text-left no-underline font-semibold hover:bg-brand-subtle"><span className="min-w-0 break-words">{book.titulo}</span><span className="shrink-0 text-[13px] font-normal text-ink-muted">{book.minutos_leitura !== null ? `≈ ${book.minutos_leitura} min` : "Tempo não informado"}</span></Link></li>)}</ul>
       </div>)}</div> : <SectionEmpty>Nenhum conto disponível no momento.</SectionEmpty>}
     </section>
   </div></AppShell>;
