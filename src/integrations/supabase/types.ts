@@ -122,6 +122,48 @@ export type Database = {
         }
         Relationships: []
       }
+      estante: {
+        Row: {
+          adicionado_em: string
+          estado: Database["public"]["Enums"]["estado_estante"]
+          iniciado_em: string | null
+          livro_id: number
+          terminado_em: string | null
+          user_id: string
+        }
+        Insert: {
+          adicionado_em?: string
+          estado?: Database["public"]["Enums"]["estado_estante"]
+          iniciado_em?: string | null
+          livro_id: number
+          terminado_em?: string | null
+          user_id: string
+        }
+        Update: {
+          adicionado_em?: string
+          estado?: Database["public"]["Enums"]["estado_estante"]
+          iniciado_em?: string | null
+          livro_id?: number
+          terminado_em?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estante_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estante_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       livros: {
         Row: {
           ano_publicacao: number | null
@@ -129,6 +171,7 @@ export type Database = {
           busca: unknown
           capa_variante: Database["public"]["Enums"]["variante_capa"]
           capitulos_qtd: number
+          colecao_id: number | null
           criado_em: string
           dominio_publico_desde: number | null
           flesch_pt: number | null
@@ -142,6 +185,7 @@ export type Database = {
           minutos_leitura: number | null
           motivo_forcada: string | null
           nivel_linguagem: number | null
+          ordem_colecao: number | null
           palavras: number
           pct_vocab_raro: number | null
           publicacao_forcada: boolean
@@ -158,6 +202,7 @@ export type Database = {
           busca?: unknown
           capa_variante?: Database["public"]["Enums"]["variante_capa"]
           capitulos_qtd?: number
+          colecao_id?: number | null
           criado_em?: string
           dominio_publico_desde?: number | null
           flesch_pt?: number | null
@@ -171,6 +216,7 @@ export type Database = {
           minutos_leitura?: number | null
           motivo_forcada?: string | null
           nivel_linguagem?: number | null
+          ordem_colecao?: number | null
           palavras?: number
           pct_vocab_raro?: number | null
           publicacao_forcada?: boolean
@@ -187,6 +233,7 @@ export type Database = {
           busca?: unknown
           capa_variante?: Database["public"]["Enums"]["variante_capa"]
           capitulos_qtd?: number
+          colecao_id?: number | null
           criado_em?: string
           dominio_publico_desde?: number | null
           flesch_pt?: number | null
@@ -200,6 +247,7 @@ export type Database = {
           minutos_leitura?: number | null
           motivo_forcada?: string | null
           nivel_linguagem?: number | null
+          ordem_colecao?: number | null
           palavras?: number
           pct_vocab_raro?: number | null
           publicacao_forcada?: boolean
@@ -210,7 +258,22 @@ export type Database = {
           tipo?: Database["public"]["Enums"]["tipo_obra"]
           titulo?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "livros_colecao_id_fkey"
+            columns: ["colecao_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "livros_colecao_id_fkey"
+            columns: ["colecao_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       livros_autores: {
         Row: {
@@ -292,6 +355,159 @@ export type Database = {
           },
         ]
       }
+      preferencias_leitor: {
+        Row: {
+          alto_contraste: boolean
+          atualizado_em: string
+          grafia: Database["public"]["Enums"]["grafia_leitor"]
+          modo_foco: boolean
+          tamanho_fonte: number
+          tema: Database["public"]["Enums"]["tema_leitor"]
+          user_id: string
+        }
+        Insert: {
+          alto_contraste?: boolean
+          atualizado_em?: string
+          grafia?: Database["public"]["Enums"]["grafia_leitor"]
+          modo_foco?: boolean
+          tamanho_fonte?: number
+          tema?: Database["public"]["Enums"]["tema_leitor"]
+          user_id: string
+        }
+        Update: {
+          alto_contraste?: boolean
+          atualizado_em?: string
+          grafia?: Database["public"]["Enums"]["grafia_leitor"]
+          modo_foco?: boolean
+          tamanho_fonte?: number
+          tema?: Database["public"]["Enums"]["tema_leitor"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      progresso: {
+        Row: {
+          atualizado_em: string
+          capitulo_id: number
+          lido_em: string
+          livro_id: number
+          pct_livro: number
+          posicao: number
+          user_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          capitulo_id: number
+          lido_em?: string
+          livro_id: number
+          pct_livro?: number
+          posicao?: number
+          user_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          capitulo_id?: number
+          lido_em?: string
+          livro_id?: number
+          pct_livro?: number
+          posicao?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progresso_capitulo_id_fkey"
+            columns: ["capitulo_id"]
+            isOneToOne: false
+            referencedRelation: "capitulos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progresso_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progresso_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessoes_leitura: {
+        Row: {
+          capitulo_fim: number | null
+          capitulo_inicio: number | null
+          dispositivo: string | null
+          fim: string
+          id: number
+          inicio: string
+          livro_id: number
+          modo_foco: boolean
+          palavras_lidas: number
+          segundos: number | null
+          user_id: string
+        }
+        Insert: {
+          capitulo_fim?: number | null
+          capitulo_inicio?: number | null
+          dispositivo?: string | null
+          fim: string
+          id?: never
+          inicio: string
+          livro_id: number
+          modo_foco?: boolean
+          palavras_lidas?: number
+          segundos?: number | null
+          user_id: string
+        }
+        Update: {
+          capitulo_fim?: number | null
+          capitulo_inicio?: number | null
+          dispositivo?: string | null
+          fim?: string
+          id?: never
+          inicio?: string
+          livro_id?: number
+          modo_foco?: boolean
+          palavras_lidas?: number
+          segundos?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessoes_leitura_capitulo_fim_fkey"
+            columns: ["capitulo_fim"]
+            isOneToOne: false
+            referencedRelation: "capitulos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessoes_leitura_capitulo_inicio_fkey"
+            columns: ["capitulo_inicio"]
+            isOneToOne: false
+            referencedRelation: "capitulos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessoes_leitura_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessoes_leitura_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trilhas: {
         Row: {
           descricao: string | null
@@ -361,16 +577,68 @@ export type Database = {
       }
     }
     Views: {
+      continuar_lendo: {
+        Row: {
+          autores: string | null
+          capa_variante: Database["public"]["Enums"]["variante_capa"] | null
+          capitulo_id: number | null
+          capitulo_ordem: number | null
+          capitulo_titulo: string | null
+          lido_em: string | null
+          livro_id: number | null
+          minutos_restantes: number | null
+          pct: number | null
+          posicao: number | null
+          slug: string | null
+          titulo: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progresso_capitulo_id_fkey"
+            columns: ["capitulo_id"]
+            isOneToOne: false
+            referencedRelation: "capitulos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progresso_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progresso_livro_id_fkey"
+            columns: ["livro_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      metrica_norte: {
+        Row: {
+          leitoras_ativas: number | null
+          livros_por_leitora: number | null
+          livros_terminados: number | null
+          mes: string | null
+        }
+        Relationships: []
+      }
       vitrine_livros: {
         Row: {
           ano_publicacao: number | null
           autores: string | null
           capa_variante: Database["public"]["Enums"]["variante_capa"] | null
           capitulos_qtd: number | null
+          colecao_id: number | null
+          colecao_titulo: string | null
           id: number | null
           leitura_curta: boolean | null
           minutos_leitura: number | null
           nivel_linguagem: number | null
+          ordem_colecao: number | null
           sinopse: string | null
           slug: string | null
           subtitulo: string | null
@@ -378,7 +646,22 @@ export type Database = {
           titulo: string | null
           tradutores: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "livros_colecao_id_fkey"
+            columns: ["colecao_id"]
+            isOneToOne: false
+            referencedRelation: "livros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "livros_colecao_id_fkey"
+            columns: ["colecao_id"]
+            isOneToOne: false
+            referencedRelation: "vitrine_livros"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -389,10 +672,13 @@ export type Database = {
           autores: string | null
           capa_variante: Database["public"]["Enums"]["variante_capa"] | null
           capitulos_qtd: number | null
+          colecao_id: number | null
+          colecao_titulo: string | null
           id: number | null
           leitura_curta: boolean | null
           minutos_leitura: number | null
           nivel_linguagem: number | null
+          ordem_colecao: number | null
           sinopse: string | null
           slug: string | null
           subtitulo: string | null
@@ -415,8 +701,11 @@ export type Database = {
       unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
+      estado_estante: "quero_ler" | "lendo" | "lido"
+      grafia_leitor: "atual" | "original"
       papel_contribuidor: "autor" | "tradutor" | "organizador"
       status_livro: "rascunho" | "publicado" | "retido"
+      tema_leitor: "claro" | "escuro" | "sepia"
       tipo_obra:
         | "romance"
         | "novela"
@@ -553,8 +842,11 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      estado_estante: ["quero_ler", "lendo", "lido"],
+      grafia_leitor: ["atual", "original"],
       papel_contribuidor: ["autor", "tradutor", "organizador"],
       status_livro: ["rascunho", "publicado", "retido"],
+      tema_leitor: ["claro", "escuro", "sepia"],
       tipo_obra: [
         "romance",
         "novela",
