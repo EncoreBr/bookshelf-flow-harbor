@@ -303,6 +303,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "livros_autores_autor_id_fkey"
+            columns: ["autor_id"]
+            isOneToOne: false
+            referencedRelation: "autores_vitrine"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "livros_autores_livro_id_fkey"
             columns: ["livro_id"]
             isOneToOne: false
@@ -577,6 +584,20 @@ export type Database = {
       }
     }
     Views: {
+      autores_vitrine: {
+        Row: {
+          ano_morte: number | null
+          ano_nascimento: number | null
+          contos: number | null
+          id: number | null
+          menor_leitura_min: number | null
+          nacionalidade: string | null
+          nome: string | null
+          obras: number | null
+          slug: string | null
+        }
+        Relationships: []
+      }
       continuar_lendo: {
         Row: {
           autores: string | null
