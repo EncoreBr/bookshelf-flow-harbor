@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BookOpen, Check, Compass, Home, Library, LoaderCircle, User, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -36,8 +37,8 @@ export function BookCover({ title, author, variant = "brand", size = "medium", c
     </div>
   </div>;
 }
-export function BookCard({ title, author, level, variant, onClick, disabled, loading, collection, minutes, coverClassName }: ViewState & { title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
-  return <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50")} aria-busy={loading || undefined}>
+export function BookCard({ title, author, level, variant, onClick, to, disabled, loading, collection, minutes, coverClassName }: ViewState & { title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; to?: string; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
+  const card = <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50", to && "transition-colors group-hover:border-line-strong!")} aria-busy={loading || undefined}>
     <div className="flex gap-5"><BookCover title={title} author={author} size={coverClassName ? "custom" : "medium"} {...(variant ? { variant } : {})} {...(coverClassName ? { className: coverClassName } : {})} loading={loading ?? false} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-2">
         <h3 className="break-words text-lg font-semibold leading-snug">{title}</h3><p className="text-[13px] text-ink-muted">{author}</p>
@@ -46,10 +47,13 @@ export function BookCard({ title, author, level, variant, onClick, disabled, loa
           {level && <LevelBadge level={level} />}
           {minutes !== null && minutes !== undefined && <span className="text-[13px] text-ink-muted">≈ {minutes} min</span>}
         </div>
-        <Button variant="ghost" className="-ml-4 mt-1 px-4" onClick={onClick} disabled={disabled} loading={loading ?? false}><BookOpen aria-hidden="true" />Ler agora</Button>
+        {!to && <Button variant="ghost" className="-ml-4 mt-1 px-4" onClick={onClick} disabled={disabled} loading={loading ?? false}><BookOpen aria-hidden="true" />Ler agora</Button>}
       </div>
     </div>
   </article>;
+  if (!to) return card;
+  return <Link to="/livro/$slug" params={{ slug: to }} aria-disabled={disabled || undefined}
+    className={cn("ui-control group block rounded-card no-underline", disabled && "pointer-events-none")}>{card}</Link>;
 }
 export const tabs = [{ label: "Início", icon: Home }, { label: "Explorar", icon: Compass }, { label: "Estante", icon: Library }, { label: "Perfil", icon: User }] as const;
 export function TabBar({ active, onChange, disabled, loading }: ViewState & { active: string; onChange: (tab: string) => void }) {

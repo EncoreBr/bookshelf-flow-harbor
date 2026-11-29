@@ -8,3 +8,4 @@
 - [x] Criar Página do livro com coleção, contos e outros livros do autor.
 - [x] Criar a rota temporária do leitor.
 - [x] Testar regras, navegação e estados com o acervo publicado real.
+- [x] Tornar o card do Explorar um único link para a página do livro.

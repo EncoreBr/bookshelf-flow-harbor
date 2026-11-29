@@ -97,7 +97,7 @@ function ExplorePage() {
           <BookCard title={book.titulo} author={book.autores ?? "Autor não informado"}
             level={book.nivel_linguagem === 1 || book.nivel_linguagem === 2 || book.nivel_linguagem === 3 ? book.nivel_linguagem : null}
             variant={book.capa_variante ?? "brand"} collection={book.colecao_titulo} minutes={book.minutos_leitura}
-            coverClassName="h-20 w-14" onClick={() => void navigate({ to: "/livro/$slug", params: { slug: book.slug } })} />
+            coverClassName="h-20 w-14" to={book.slug} />
         </li>)}</ul>
         {visible < books.length && <Button variant="secondary" className="mt-5 w-full" onClick={() => setVisible(current => current + EXPLORE_PAGE_SIZE)}>Mostrar mais</Button>}
       </> : <p className="rounded-card border border-line bg-surface p-5 text-sm leading-relaxed text-ink-muted">
