@@ -446,6 +446,7 @@ export type Database = {
       }
       sessoes_leitura: {
         Row: {
+          anonima: boolean
           capitulo_fim: number | null
           capitulo_inicio: number | null
           dispositivo: string | null
@@ -459,6 +460,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          anonima?: boolean
           capitulo_fim?: number | null
           capitulo_inicio?: number | null
           dispositivo?: string | null
@@ -472,6 +474,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          anonima?: boolean
           capitulo_fim?: number | null
           capitulo_inicio?: number | null
           dispositivo?: string | null
@@ -640,9 +643,11 @@ export type Database = {
       }
       metrica_norte: {
         Row: {
-          leitoras_ativas: number | null
+          leitoras_anonimas: number | null
+          leitoras_com_conta: number | null
           livros_por_leitora: number | null
-          livros_terminados: number | null
+          livros_terminados_com_conta: number | null
+          livros_terminados_total: number | null
           mes: string | null
         }
         Relationships: []
@@ -716,6 +721,7 @@ export type Database = {
       }
       calcular_dominio_publico: { Args: { p_livro: number }; Returns: number }
       is_admin: { Args: never; Returns: boolean }
+      is_anonima: { Args: never; Returns: boolean }
       sem_acento: { Args: { t: string }; Returns: string }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
