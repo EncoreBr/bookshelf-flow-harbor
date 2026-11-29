@@ -15,13 +15,13 @@ export function AppShell({ children, active = "Início" }: { children: ReactNode
           <path d="M396 232H579A135 135 0 0 1 579 502H589A145 145 0 0 1 589 792H396A80 145 0 0 0 396 502A80 135 0 0 0 396 232Z" className="fill-on-brand" />
         </svg><span className="font-display text-xl font-semibold">BookShelf</span>
       </Link>
-      <Button variant="ghost" size="icon" asChild><Link to="/explorar" aria-label="Buscar"><Search /></Link></Button>
+      <Button variant="ghost" size="icon" asChild><Link to="/explorar" search={{ q: "", nivel: null, maxMinutos: null, tema: null }} aria-label="Buscar"><Search /></Link></Button>
     </header>
     <main className="px-5 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-3 sm:px-8">{children}</main>
     <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[720px] bg-surface pb-[env(safe-area-inset-bottom)]">
       <TabBar active={active} onChange={tab => {
         const to = tab === "Explorar" ? "/explorar" : tab === "Estante" ? "/estante" : tab === "Perfil" ? "/perfil" : "/";
-        void navigate({ to });
+        void navigate(tab === "Explorar" ? { to, search: { q: "", nivel: null, maxMinutos: null, tema: null } } : { to });
       }} />
     </div>
   </div>;

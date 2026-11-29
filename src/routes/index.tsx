@@ -36,6 +36,7 @@ function HomePage() {
           <div className="min-w-0 flex-1 space-y-3">
             <h2 className="break-words font-display text-xl font-semibold leading-snug">{starter.titulo}</h2>
             <p className="text-[13px] text-ink-muted">{starter.autores}</p>
+            {starter.colecao_titulo && <p className="text-[13px] text-ink-muted">de {starter.colecao_titulo}</p>}
             {(starter.nivel_linguagem === 1 || starter.nivel_linguagem === 2 || starter.nivel_linguagem === 3) && <LevelBadge level={starter.nivel_linguagem} />}
             <p className="text-[13px] text-ink-muted">≈ {starter.minutos_leitura ?? "—"} min · sem cadastro</p>
           </div>
@@ -52,14 +53,15 @@ function HomePage() {
               <BookCover title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} className="h-[150px] w-[108px]" />
               <span className="w-full break-words text-sm font-semibold leading-snug">{book.titulo}</span>
               <span className="w-full break-words text-[13px] leading-snug text-ink-muted">{book.autores}</span>
+              {book.colecao_titulo && <span className="w-full break-words text-[13px] leading-snug text-ink-muted">de {book.colecao_titulo}</span>}
             </Link>
           </Button>
         </li>)}
       </ul> : <CatalogEmpty />}
     </section>
-    <section aria-labelledby="trails-heading">
+    {trails.length > 0 && <section aria-labelledby="trails-heading">
       <h2 id="trails-heading" className="mb-5 font-display text-xl font-semibold">Por onde começar</h2>
-      {trails.length ? <ul className="space-y-4">{trails.map(trail => <li key={trail.id}>
+      <ul className="space-y-4">{trails.map(trail => <li key={trail.id}>
         <Button variant="secondary" asChild className="h-auto w-full justify-start whitespace-normal rounded-card border-line p-5 text-left font-normal">
           <Link to="/trilha/$slug" params={{ slug: trail.slug }} className="flex flex-wrap gap-5">
             <div className="min-w-0 flex-1 basis-48 space-y-2">
@@ -70,7 +72,7 @@ function HomePage() {
             <div className="flex gap-2">{trail.livros.slice(0, 3).map(book => <BookCover key={book.id} title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} size="small" className="w-11" />)}</div>
           </Link>
         </Button>
-      </li>)}</ul> : <CatalogEmpty />}
-    </section>
+      </li>)}</ul>
+    </section>}
   </div></AppShell>;
 }

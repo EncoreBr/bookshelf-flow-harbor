@@ -3,4 +3,8 @@
 - [x] Verificar controles, acessibilidade e telas estreitas.
 - [x] Criar Início com consultas públicas reais, marca e navegação.
 - [x] Verificar filtros, estados e navegação em desktop e celular.
-- [ ] Verificar cards e carrossel com acervo publicado real — bloqueado: consultas públicas de livros e trilhas retornam vazias.
+- [x] Ajustar coleções e ocultar trilhas vazias no Início.
+- [x] Criar Explorar com busca, filtros, resultados e paginação reais.
+- [x] Criar Página do livro com coleção, contos e outros livros do autor.
+- [x] Criar a rota temporária do leitor.
+- [x] Testar regras, navegação e estados com o acervo publicado real.

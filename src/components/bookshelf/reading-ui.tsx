@@ -27,8 +27,8 @@ export function ProgressBar({ value, loading, disabled, className }: ViewState &
     </div><span className="min-w-10 text-right text-[13px] tabular-nums text-ink-muted">{loading ? "…" : `${Math.round(progress)}%`}</span>
   </div>;
 }
-export function BookCover({ title, author, variant = "brand", size = "medium", className, loading, disabled }: ViewState & { title: string; author: string; variant?: "brand" | "deep" | "paper"; size?: "small" | "medium" | "large" }) {
-  return <div role="img" aria-label={`${title}, ${author}`} aria-busy={loading || undefined} className={cn("cover relative shrink-0", `cover-${variant}`, `cover-${size}`, disabled && "opacity-50", className)}>
+export function BookCover({ title, author, variant = "brand", size = "medium", className, loading, disabled }: ViewState & { title: string; author: string; variant?: "brand" | "deep" | "paper"; size?: "small" | "medium" | "large" | "custom" }) {
+  return <div role="img" aria-label={`${title}, ${author}`} aria-busy={loading || undefined} className={cn("cover relative shrink-0", `cover-${variant}`, size !== "custom" && `cover-${size}`, disabled && "opacity-50", className)}>
     <div className="cover-spine absolute inset-y-0 left-0" />
     <div className="cover-copy absolute inset-0 flex flex-col justify-between">
       <span className="cover-title font-display font-semibold">{loading ? "…" : title}</span>
@@ -36,13 +36,17 @@ export function BookCover({ title, author, variant = "brand", size = "medium", c
     </div>
   </div>;
 }
-export function BookCard({ title, author, level, variant, onClick, disabled, loading }: ViewState & { title: string; author: string; level: 1 | 2 | 3; variant?: "brand" | "deep" | "paper"; onClick?: () => void }) {
+export function BookCard({ title, author, level, variant, onClick, disabled, loading, collection, minutes, coverClassName }: ViewState & { title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
   return <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50")} aria-busy={loading || undefined}>
-    <div className="flex gap-5"><BookCover title={title} author={author} {...(variant ? { variant } : {})} loading={loading ?? false} />
-      <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-3">
-        <h3 className="text-lg font-semibold leading-snug">{title}</h3><p className="text-[13px] text-ink-muted">{author}</p>
-        <LevelBadge level={level} /><span className="text-[13px] text-ink-muted">Domínio público</span>
-        <Button variant="ghost" className="-ml-4 px-4" onClick={onClick} disabled={disabled} loading={loading ?? false}><BookOpen aria-hidden="true" />Ler agora</Button>
+    <div className="flex gap-5"><BookCover title={title} author={author} size={coverClassName ? "custom" : "medium"} {...(variant ? { variant } : {})} {...(coverClassName ? { className: coverClassName } : {})} loading={loading ?? false} />
+      <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-2">
+        <h3 className="break-words text-lg font-semibold leading-snug">{title}</h3><p className="text-[13px] text-ink-muted">{author}</p>
+        {collection && <p className="text-[13px] text-ink-muted">de {collection}</p>}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {level && <LevelBadge level={level} />}
+          {minutes !== null && minutes !== undefined && <span className="text-[13px] text-ink-muted">≈ {minutes} min</span>}
+        </div>
+        <Button variant="ghost" className="-ml-4 mt-1 px-4" onClick={onClick} disabled={disabled} loading={loading ?? false}><BookOpen aria-hidden="true" />Ler agora</Button>
       </div>
     </div>
   </article>;
@@ -56,10 +60,10 @@ export function TabBar({ active, onChange, disabled, loading }: ViewState & { ac
     </Button>)}
   </nav>;
 }
-export function BottomSheet({ children, title, trigger, dark = false, disabled, loading }: ViewState & { children: ReactNode; title: string; trigger: ReactNode; dark?: boolean }) {
+export function BottomSheet({ children, title, trigger, dark = false, disabled, loading, triggerVariant = "secondary", triggerClassName }: ViewState & { children: ReactNode; title: string; trigger: ReactNode; dark?: boolean; triggerVariant?: "primary" | "secondary" | "ghost"; triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
   return <Dialog.Root open={open} onOpenChange={setOpen}>
-    <Dialog.Trigger asChild><Button variant="secondary" disabled={disabled} loading={loading ?? false}>{trigger}</Button></Dialog.Trigger>
+    <Dialog.Trigger asChild><Button variant={triggerVariant} className={triggerClassName} disabled={disabled} loading={loading ?? false}>{trigger}</Button></Dialog.Trigger>
     <Dialog.Portal><div className={dark ? "dark" : undefined}>
       <Dialog.Overlay className="sheet-scrim fixed inset-0 z-50" />
       <Dialog.Content aria-describedby={undefined} className="sheet-content fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto rounded-t-sheet border border-line bg-surface px-6 pb-8 pt-5 text-ink outline-none">

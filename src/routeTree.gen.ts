@@ -14,6 +14,7 @@ import { Route as ComponentesRouteImport } from './routes/componentes'
 import { Route as EstanteRouteImport } from './routes/estante'
 import { Route as ExplorarRouteImport } from './routes/explorar'
 import { Route as PerfilRouteImport } from './routes/perfil'
+import { Route as LerSlugRouteImport } from './routes/ler.$slug'
 import { Route as LivroSlugRouteImport } from './routes/livro.$slug'
 import { Route as TrilhaSlugRouteImport } from './routes/trilha.$slug'
 
@@ -42,6 +43,11 @@ const PerfilRoute = PerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LerSlugRoute = LerSlugRouteImport.update({
+  id: '/ler/$slug',
+  path: '/ler/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LivroSlugRoute = LivroSlugRouteImport.update({
   id: '/livro/$slug',
   path: '/livro/$slug',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/estante': typeof EstanteRoute
   '/explorar': typeof ExplorarRoute
   '/perfil': typeof PerfilRoute
+  '/ler/$slug': typeof LerSlugRoute
   '/livro/$slug': typeof LivroSlugRoute
   '/trilha/$slug': typeof TrilhaSlugRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/estante': typeof EstanteRoute
   '/explorar': typeof ExplorarRoute
   '/perfil': typeof PerfilRoute
+  '/ler/$slug': typeof LerSlugRoute
   '/livro/$slug': typeof LivroSlugRoute
   '/trilha/$slug': typeof TrilhaSlugRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/estante': typeof EstanteRoute
   '/explorar': typeof ExplorarRoute
   '/perfil': typeof PerfilRoute
+  '/ler/$slug': typeof LerSlugRoute
   '/livro/$slug': typeof LivroSlugRoute
   '/trilha/$slug': typeof TrilhaSlugRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/estante'
     | '/explorar'
     | '/perfil'
+    | '/ler/$slug'
     | '/livro/$slug'
     | '/trilha/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/estante'
     | '/explorar'
     | '/perfil'
+    | '/ler/$slug'
     | '/livro/$slug'
     | '/trilha/$slug'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/estante'
     | '/explorar'
     | '/perfil'
+    | '/ler/$slug'
     | '/livro/$slug'
     | '/trilha/$slug'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   EstanteRoute: typeof EstanteRoute
   ExplorarRoute: typeof ExplorarRoute
   PerfilRoute: typeof PerfilRoute
+  LerSlugRoute: typeof LerSlugRoute
   LivroSlugRoute: typeof LivroSlugRoute
   TrilhaSlugRoute: typeof TrilhaSlugRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PerfilRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ler/$slug': {
+      id: '/ler/$slug'
+      path: '/ler/$slug'
+      fullPath: '/ler/$slug'
+      preLoaderRoute: typeof LerSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/livro/$slug': {
       id: '/livro/$slug'
       path: '/livro/$slug'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstanteRoute: EstanteRoute,
   ExplorarRoute: ExplorarRoute,
   PerfilRoute: PerfilRoute,
+  LerSlugRoute: LerSlugRoute,
   LivroSlugRoute: LivroSlugRoute,
   TrilhaSlugRoute: TrilhaSlugRoute,
 }

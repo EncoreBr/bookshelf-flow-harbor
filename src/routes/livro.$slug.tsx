@@ -1,21 +1,91 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { BookOpen, Bookmark } from "lucide-react";
 import { AppShell } from "@/components/bookshelf/app-shell";
 import { CatalogError, CatalogNotFound, HomeSkeleton } from "@/components/bookshelf/catalog-states";
-import { catalogTitleOptions } from "@/lib/catalog-detail";
+import { BookCover, BottomSheet, LevelBadge } from "@/components/bookshelf/reading-ui";
+import { Button } from "@/components/ui/button";
+import { livroOptions } from "@/lib/supabase";
+import { formatReadingTime } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
+
 export const Route = createFileRoute("/livro/$slug")({
   loader: async ({ context, params }) => {
-    const title = await context.queryClient.ensureQueryData(catalogTitleOptions("livro", params.slug));
-    if (!title) throw notFound();
-    return { title };
+    const book = await context.queryClient.ensureQueryData(livroOptions(params.slug));
+    if (!book) throw notFound();
+    return { title: book.titulo, description: book.sinopse ?? `Leia ${book.titulo}, um clássico em domínio público no BookShelf.` };
   },
-  head: ({ loaderData }) => pageHead(loaderData?.title ?? "Livro indisponível", "Clássicos em domínio público no BookShelf."),
+  head: ({ loaderData }) => pageHead(loaderData?.title ?? "Livro indisponível", loaderData?.description ?? "Clássicos em domínio público no BookShelf."),
   pendingComponent: HomeSkeleton, errorComponent: CatalogError, notFoundComponent: CatalogNotFound,
   component: BookPage,
 });
+
+const levelExplanations = [
+  { level: 1 as const, text: "Frases e vocabulário mais diretos, para avançar com leveza." },
+  { level: 2 as const, text: "Pede um pouco mais de atenção à linguagem e ao ritmo." },
+  { level: 3 as const, text: "Tem linguagem mais elaborada e convida a uma leitura com calma." },
+];
+
 function BookPage() {
   const { slug } = Route.useParams();
-  const { data: title } = useSuspenseQuery(catalogTitleOptions("livro", slug));
-  return <AppShell><h1 className="font-display text-2xl font-semibold">{title}</h1></AppShell>;
+  const { data: book } = useSuspenseQuery(livroOptions(slug));
+  if (!book) return <CatalogNotFound />;
+  const level = book.nivel_linguagem === 1 || book.nivel_linguagem === 2 || book.nivel_linguagem === 3 ? book.nivel_linguagem : null;
+  const readingTime = book.minutos_leitura !== null ? formatReadingTime(book.minutos_leitura) : "Tempo de leitura não informado";
+  const chapters = book.capitulos_qtd === null ? "capítulos não informados" : `${book.capitulos_qtd} ${book.capitulos_qtd === 1 ? "capítulo" : "capítulos"}`;
+
+  return <AppShell><div className="space-y-9">
+    <section aria-labelledby="book-heading">
+      <div className="flex items-start gap-5">
+        <BookCover title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} className="h-[220px] w-[150px]" />
+        <div className="min-w-0 flex-1 space-y-3 pt-1">
+          <h1 id="book-heading" className="break-words font-display text-2xl font-semibold leading-tight">{book.titulo}</h1>
+          <p className="text-sm leading-relaxed text-ink-muted">{book.autores}{book.ano_publicacao ? ` · ${book.ano_publicacao}` : ""}</p>
+          {book.tradutores && <p className="text-[13px] leading-relaxed text-ink-muted">Tradução de {book.tradutores}</p>}
+          {book.tipo === "conto" && book.colecao && <p className="text-[13px] text-ink-muted">de <Link to="/livro/$slug" params={{ slug: book.colecao.slug }} className="ui-control rounded-sm underline underline-offset-4">{book.colecao.titulo}</Link></p>}
+        </div>
+      </div>
+      <p className="mt-6 text-sm leading-relaxed text-ink-muted">{readingTime} · {chapters}</p>
+      {level && <div className="mt-3"><BottomSheet title="Níveis de leitura" trigger={<LevelBadge level={level} />}
+        triggerVariant="ghost" triggerClassName="-ml-2 h-11 min-h-11 px-2 no-underline hover:bg-transparent">
+        <ul className="space-y-5">{levelExplanations.map(item => <li key={item.level} className="space-y-2">
+          <LevelBadge level={item.level} /><p className="text-sm leading-relaxed text-ink-muted">{item.text}</p>
+        </li>)}</ul>
+      </BottomSheet></div>}
+      <div className="mt-6 flex gap-3">
+        <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }}><BookOpen aria-hidden="true" />Ler agora</Link></Button>
+        <Button variant="secondary" size="icon" aria-label="Salvar na estante"><Bookmark aria-hidden="true" /></Button>
+      </div>
+    </section>
+
+    {book.sinopse && <section aria-labelledby="synopsis-heading">
+      <h2 id="synopsis-heading" className="mb-3 font-display text-xl font-semibold">Sinopse</h2>
+      <p className="whitespace-pre-line text-sm leading-7 text-ink-muted">{book.sinopse}</p>
+    </section>}
+
+    {book.contos.length > 0 && <section aria-labelledby="stories-heading">
+      <h2 id="stories-heading" className="mb-3 font-display text-xl font-semibold">Contos deste livro</h2>
+      <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5">{book.contos.map(story => <li key={story.id}>
+        <Button variant="ghost" asChild className="h-auto min-h-11 w-full justify-between gap-4 whitespace-normal rounded-md px-0 py-3 text-left no-underline hover:bg-transparent">
+          <Link to="/livro/$slug" params={{ slug: story.slug }}>
+            <span className="break-words font-semibold">{story.titulo}</span>
+            <span className="shrink-0 text-[13px] font-normal text-ink-muted">{story.minutos_leitura !== null ? `≈ ${story.minutos_leitura} min` : "Tempo não informado"}</span>
+          </Link>
+        </Button>
+      </li>)}</ul>
+    </section>}
+
+    {book.maisDoAutor.length > 0 && <section aria-labelledby="more-heading">
+      <h2 id="more-heading" className="mb-5 font-display text-xl font-semibold">Mais de {book.autorPrincipal}</h2>
+      <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1">{book.maisDoAutor.map(related => <li key={related.id} className="w-[108px] shrink-0 snap-start">
+        <Button variant="ghost" asChild className="h-auto w-full min-w-0 flex-col items-start justify-start gap-3 whitespace-normal rounded-cover p-0 text-left font-normal no-underline hover:bg-transparent">
+          <Link to="/livro/$slug" params={{ slug: related.slug }}>
+            <BookCover title={related.titulo} author={related.autores ?? ""} variant={related.capa_variante ?? "brand"} className="h-[150px] w-[108px]" />
+            <span className="w-full break-words text-sm font-semibold leading-snug">{related.titulo}</span>
+            {related.minutos_leitura !== null && <span className="text-[13px] text-ink-muted">≈ {related.minutos_leitura} min</span>}
+          </Link>
+        </Button>
+      </li>)}</ul>
+    </section>}
+  </div></AppShell>;
 }

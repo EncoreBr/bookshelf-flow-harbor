@@ -2,11 +2,12 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { filterMoreFromAuthor } from "./catalog-rules";
 
 // Public reads only; no session or elevated key is used during SSR.
 const publicClient = createServerOnlyFn(() => {
-  const key = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || "sb_publishable_y21aEqGYlp4bDA7nzl5R5A_BPMZxRRm";
-  const url = import.meta.env['VITE_SUPABASE_URL'] || "https://nscguoaupggmymnixoon.supabase.co";
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || "sb_publishable_y21aEqGYlp4bDA7nzl5R5A_BPMZxRRm";
+  const url = import.meta.env["VITE_SUPABASE_URL"] || "https://nscguoaupggmymnixoon.supabase.co";
   return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: (input, init) => {
@@ -18,11 +19,15 @@ const publicClient = createServerOnlyFn(() => {
   });
 });
 
+const summaryFields = "id,slug,titulo,autores,capa_variante,nivel_linguagem,minutos_leitura,leitura_curta,colecao_id,colecao_titulo,ordem_colecao";
+const detailFields = "id,slug,titulo,subtitulo,tipo,autores,tradutores,ano_publicacao,capa_variante,nivel_linguagem,minutos_leitura,capitulos_qtd,sinopse,colecao_id,colecao_titulo,ordem_colecao";
+const levelSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable();
+
 export const getVitrine = createServerFn({ method: "GET" })
   .inputValidator(z.object({ leituraCurta: z.boolean(), maxMinutos: z.number().positive().nullable(), limite: z.number().int().min(1).max(100) }))
   .handler(async ({ data: filters }) => {
     let query = publicClient().from("vitrine_livros")
-      .select("id,slug,titulo,autores,capa_variante,nivel_linguagem,minutos_leitura,leitura_curta")
+      .select(summaryFields)
       .order("minutos_leitura", { ascending: true, nullsFirst: false }).order("id", { ascending: true })
       .limit(filters.limite);
     if (filters.leituraCurta) query = query.eq("leitura_curta", true);
@@ -47,3 +52,109 @@ export const getTrilhas = createServerFn({ method: "GET" }).handler(async () => 
     }),
   }));
 });
+
+export const getCategorias = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().from("categorias")
+    .select("id,nome,slug").order("ordem", { ascending: true }).order("nome", { ascending: true });
+  if (error) throw new Error("Não conseguimos carregar os livros.");
+  return data ?? [];
+});
+
+export const getExplorar = createServerFn({ method: "GET" })
+  .inputValidator(z.object({
+    q: z.string().max(200), nivel: levelSchema,
+    maxMinutos: z.number().int().positive().nullable(),
+    tema: z.number().int().positive().nullable(),
+  }))
+  .handler(async ({ data: filters }) => {
+    const client = publicClient();
+    let categoryBookIds: number[] | null = null;
+    if (filters.tema !== null) {
+      const { data: links, error } = await client.from("livros_categorias")
+        .select("livro_id").eq("categoria_id", filters.tema);
+      if (error) throw new Error("Não conseguimos carregar os livros.");
+      categoryBookIds = [...new Set((links ?? []).map(link => link.livro_id))];
+      if (!categoryBookIds.length) return [];
+    }
+
+    if (filters.q.trim()) {
+      const { data, error } = await client.rpc("buscar_livros", {
+        q: filters.q.trim(),
+        ...(filters.nivel !== null ? { p_nivel: filters.nivel } : {}),
+        ...(filters.maxMinutos !== null ? { p_max_minutos: filters.maxMinutos } : {}),
+      }).limit(100);
+      if (error) throw new Error("Não conseguimos carregar os livros.");
+      return (data ?? []).flatMap(book => {
+        if (book.id === null || !book.slug || !book.titulo) return [];
+        if (categoryBookIds && !categoryBookIds.includes(book.id)) return [];
+        return [{ ...book, id: book.id, slug: book.slug, titulo: book.titulo }];
+      });
+    }
+
+    let query = client.from("vitrine_livros").select(detailFields)
+      .order("titulo", { ascending: true }).order("id", { ascending: true }).limit(100);
+    if (filters.nivel !== null) query = query.eq("nivel_linguagem", filters.nivel);
+    if (filters.maxMinutos !== null) query = query.lte("minutos_leitura", filters.maxMinutos);
+    if (categoryBookIds) query = query.in("id", categoryBookIds);
+    const { data, error } = await query;
+    if (error) throw new Error("Não conseguimos carregar os livros.");
+    return (data ?? []).flatMap(book => book.id !== null && book.slug && book.titulo
+      ? [{ ...book, id: book.id, slug: book.slug, titulo: book.titulo }] : []);
+  });
+
+export const getLivro = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().min(1).max(200) }))
+  .handler(async ({ data: input }) => {
+    const client = publicClient();
+    const { data: book, error } = await client.from("vitrine_livros")
+      .select(detailFields).eq("slug", input.slug).maybeSingle();
+    if (error) throw new Error("Não conseguimos carregar os livros.");
+    if (!book || book.id === null || !book.slug || !book.titulo) return null;
+    const current = { ...book, id: book.id, slug: book.slug, titulo: book.titulo };
+
+    const [storiesResult, parentResult, authorsResult] = await Promise.all([
+      client.from("vitrine_livros").select(summaryFields)
+        .eq("colecao_id", current.id).order("ordem_colecao", { ascending: true, nullsFirst: false })
+        .order("titulo", { ascending: true }),
+      current.colecao_id !== null
+        ? client.from("vitrine_livros").select("id,slug,titulo").eq("id", current.colecao_id).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      client.from("livros_autores").select("autor_id,ordem,autores(nome)")
+        .eq("livro_id", current.id).eq("papel", "autor").order("ordem", { ascending: true }).limit(1),
+    ]);
+    if (storiesResult.error || parentResult.error || authorsResult.error) {
+      throw new Error("Não conseguimos carregar os livros.");
+    }
+
+    const firstAuthor = authorsResult.data?.[0];
+    let more: Array<{
+      id: number; slug: string; titulo: string; autores: string | null;
+      capa_variante: "brand" | "deep" | "paper" | null;
+      nivel_linguagem: number | null; minutos_leitura: number | null;
+      leitura_curta: boolean | null; colecao_id: number | null;
+      colecao_titulo: string | null; ordem_colecao: number | null;
+    }> = [];
+    if (firstAuthor) {
+      const { data, error: moreError } = await client.from("livros_autores")
+        .select(`ordem,vitrine_livros(${summaryFields})`)
+        .eq("autor_id", firstAuthor.autor_id).eq("papel", "autor")
+        .order("ordem", { ascending: true }).limit(100);
+      if (moreError) throw new Error("Não conseguimos carregar os livros.");
+      const candidates = (data ?? []).flatMap(item => {
+        const related = item.vitrine_livros;
+        return related?.id !== null && related?.id !== undefined && related.slug && related.titulo
+          ? [{ ...related, id: related.id, slug: related.slug, titulo: related.titulo }] : [];
+      });
+      more = filterMoreFromAuthor(candidates, current);
+    }
+
+    return {
+      ...current,
+      colecao: parentResult.data?.id !== null && parentResult.data?.id !== undefined && parentResult.data.slug && parentResult.data.titulo
+        ? { id: parentResult.data.id, slug: parentResult.data.slug, titulo: parentResult.data.titulo } : null,
+      contos: (storiesResult.data ?? []).flatMap(story => story.id !== null && story.slug && story.titulo
+        ? [{ ...story, id: story.id, slug: story.slug, titulo: story.titulo }] : []),
+      autorPrincipal: firstAuthor?.autores?.nome ?? current.autores?.split(",")[0]?.trim() ?? null,
+      maisDoAutor: more,
+    };
+  });
