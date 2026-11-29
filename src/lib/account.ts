@@ -22,12 +22,19 @@ function redirectTo() { return `${window.location.origin}/perfil`; }
 
 /** Liga o Google à conta anônima atual (exige "Manual linking" ativo no Supabase). */
 export async function saveWithGoogle() {
-  const { error } = await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectTo() } });
+  const { data } = await supabase.auth.getSession();
+  // Com conta anônima: liga o Google a ela (mantém a leitura). Sem sessão: entra/cria pelo Google.
+  const { error } = isAnonymous(data.session)
+    ? await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectTo() } })
+    : await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
   if (error) throw error;
 }
 /** Adiciona e-mail à conta anônima; vira permanente quando a leitora confirma pelo link. */
 export async function saveWithEmail(email: string) {
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: redirectTo() });
+  const { data } = await supabase.auth.getSession();
+  const { error } = isAnonymous(data.session)
+    ? await supabase.auth.updateUser({ email }, { emailRedirectTo: redirectTo() })
+    : await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
   if (error) throw error;
 }
 /** Para quem já tem conta: entra com link mágico, sem senha. */
@@ -47,5 +54,8 @@ export function authErrorMessage(error: unknown) {
   if (/rate limit|too many/i.test(text)) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
   if (/signups not allowed|otp_disabled|user not found/i.test(text + code))
     return "Não encontramos conta com este e-mail. Use “Salvar com e-mail”.";
-  return "Não conseguimos concluir agora. Tente de novo em instantes.";
+  // Mostra o código técnico discretamente: ajuda a diagnosticar sem assustar a leitora.
+  const detalhe = (code || text).slice(0, 80);
+  console.warn("[BookShelf] login:", text, code);
+  return `Não conseguimos concluir agora. Tente de novo em instantes. (${detalhe})`;
 }
