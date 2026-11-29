@@ -7,6 +7,7 @@ import { CatalogEmpty, CatalogError, CatalogNotFound, HomeSkeleton } from "@/com
 import { useVitrine, useTrilhas, vitrineOptions, trilhasOptions } from "@/lib/supabase";
 import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
+import { ContinueReading } from "@/components/bookshelf/continue-reading";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead("Início", "Encontre leituras curtas e trilhas de clássicos em domínio público, no seu ritmo."),
@@ -28,7 +29,7 @@ function HomePage() {
   const { data: trails } = useTrilhas();
   const starter = starters[0];
   return <AppShell><div className="space-y-9">
-    <section aria-labelledby="starter-heading">
+    <ContinueReading fallback={<section aria-labelledby="starter-heading">
       <h1 id="starter-heading" className="mb-5 font-display text-2xl font-semibold">Comece por aqui</h1>
       {starter ? <article className="rounded-card border border-line bg-surface p-5 sm:p-6">
         <div className="flex items-start gap-4 sm:gap-6">
@@ -43,7 +44,7 @@ function HomePage() {
         </div>
         <Button variant="primary" className="mt-5 w-full sm:w-auto" asChild><Link to="/livro/$slug" params={{ slug: starter.slug }}><BookOpen aria-hidden="true" />Ler agora</Link></Button>
       </article> : <CatalogEmpty />}
-    </section>
+    </section>} />
     <section aria-labelledby="short-heading">
       <h2 id="short-heading" className="mb-5 font-display text-xl font-semibold leading-snug">Leituras curtas · até 15 minutos</h2>
       {books.length ? <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 pt-1">

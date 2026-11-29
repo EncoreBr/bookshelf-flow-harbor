@@ -24,3 +24,8 @@
 - [ ] Verificar preferências salvas na conta pelo navegador — bloqueado: login anônimo desativado e sessão autenticada indisponível.
 
 - [x] Ajustar sumário, topo e passagem entre contos de coletânea; verificar preferências preservadas.
+
+- [x] Implementar progresso privado, retomada e fallback local.
+- [x] Registrar sessões e conclusão; integrar Início e página do livro.
+- [x] Testar cálculos, isolamento por usuário, retomada local e conclusão com livro real.
+- [ ] Verificar gravação e leitura de progresso, sessões, Continuar no Início e tempo total em conta real — bloqueado: Supabase externo sem sessão disponível e login anônimo desativado.

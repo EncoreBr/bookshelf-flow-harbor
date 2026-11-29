@@ -195,7 +195,7 @@ export const getReaderBook = createServerFn({ method: "GET" })
     if (book.error) throw new Error("Não conseguimos carregar esta leitura.");
     if (!book.data || book.data.id === null || !book.data.slug || !book.data.titulo) return null;
     // The summary contains no chapter text; only the selected and next chapter fetch bodies.
-    const chapters = await client.from("capitulos").select("id,ordem,titulo,minutos_leitura")
+    const chapters = await client.from("capitulos").select("id,ordem,titulo,minutos_leitura,palavras")
       .eq("livro_id", book.data.id).order("ordem", { ascending: true }).limit(1000);
     if (chapters.error) throw new Error("Não conseguimos carregar o sumário.");
     const [stories, collection] = book.data.colecao_id !== null ? await Promise.all([

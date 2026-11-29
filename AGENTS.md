@@ -39,5 +39,7 @@ use the editor.
 - Keep shared catalog carousels and author identity in bookshelf components, and keep search input local while URL updates debounce; this preserves keyboard access and stable typing.
 
 - Reader routes fetch chapter and collection-story metadata, the current body and one next chapter body through public catalog server functions; full-book or collection text is never loaded at once.
-- Reader preferences use authenticated server functions with the shared session and bearer middleware; anonymous sign-in failure falls back to guarded localStorage, and the reader never writes reading progress or sessions in part one.
+- Reader preferences use authenticated server functions with the shared session and bearer middleware; anonymous sign-in failure falls back to guarded localStorage.
+- Private reading data uses a hydrated session provider and user-keyed queries; writes use the browser session with bearer-authenticated keepalive on exit, preventing public SSR access and cross-user cache reuse.
+- Reading tracking stays in a dedicated hook with pure weighted-progress rules; chapter bodies remain demand-loaded while word counts are metadata.
 - Reader layout and colors are isolated from AppShell and use scoped reader tokens; chapter selection stays in validated URL search.

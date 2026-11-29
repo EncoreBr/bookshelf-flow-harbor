@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { livroOptions } from "@/lib/supabase";
 import { formatReadingTime } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
+import { useBookProgress } from "@/hooks/use-reading-data";
 
 export const Route = createFileRoute("/livro/$slug")({
   loader: async ({ context, params }) => {
@@ -29,6 +30,7 @@ const levelExplanations = [
 function BookPage() {
   const { slug } = Route.useParams();
   const { data: book } = useSuspenseQuery(livroOptions(slug));
+  const progress = useBookProgress(book?.id ?? 0);
   if (!book) return <CatalogNotFound />;
   const level = book.nivel_linguagem === 1 || book.nivel_linguagem === 2 || book.nivel_linguagem === 3 ? book.nivel_linguagem : null;
   const readingTime = book.minutos_leitura !== null ? formatReadingTime(book.minutos_leitura) : "Tempo de leitura não informado";
@@ -53,7 +55,7 @@ function BookPage() {
         </li>)}</ul>
       </BottomSheet></div>}
       <div className="mt-6 flex gap-3">
-        <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }} search={{ cap: 1 }}><BookOpen aria-hidden="true" />Ler agora</Link></Button>
+        <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }}><BookOpen aria-hidden="true" />{progress.data ? `Continuar · ${Math.round(progress.data.pct_livro * 100)}%` : "Ler agora"}</Link></Button>
         <Button variant="secondary" size="icon" aria-label="Salvar na estante"><Bookmark aria-hidden="true" /></Button>
       </div>
     </section>

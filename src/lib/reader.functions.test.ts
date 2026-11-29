@@ -22,7 +22,7 @@ beforeEach(() => {
 describe("Carregamento parcial do leitor", () => {
   it("lê só metadados no sumário, sem texto dos capítulos", async () => {
     await getReaderBook({ data: { slug: "dom-casmurro-machado-de-assis" } });
-    expect(mocks.query.select).toHaveBeenNthCalledWith(2, "id,ordem,titulo,minutos_leitura");
+    expect(mocks.query.select).toHaveBeenNthCalledWith(2, "id,ordem,titulo,minutos_leitura,palavras");
   });
   it("lê o corpo apenas do capítulo atual do livro solicitado", async () => {
     await getReaderChapter({ data: { livroId: 25, ordem: 4 } });
