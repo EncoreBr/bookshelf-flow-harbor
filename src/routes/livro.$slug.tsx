@@ -53,7 +53,7 @@ function BookPage() {
         </li>)}</ul>
       </BottomSheet></div>}
       <div className="mt-6 flex gap-3">
-        <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }}><BookOpen aria-hidden="true" />Ler agora</Link></Button>
+        <Button variant="primary" className="flex-1" asChild><Link to="/ler/$slug" params={{ slug: book.slug }} search={{ cap: 1 }}><BookOpen aria-hidden="true" />Ler agora</Link></Button>
         <Button variant="secondary" size="icon" aria-label="Salvar na estante"><Bookmark aria-hidden="true" /></Button>
       </div>
     </section>

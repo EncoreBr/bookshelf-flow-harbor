@@ -37,3 +37,7 @@ use the editor.
 - Share the app brand and fixed navigation in AppShell; keep the component review independent.
 
 - Keep shared catalog carousels and author identity in bookshelf components, and keep search input local while URL updates debounce; this preserves keyboard access and stable typing.
+
+- Reader routes fetch only chapter metadata, the current body and one next body through public catalog server functions; full-book text is never loaded at once.
+- Reader preferences use authenticated server functions with the shared session and bearer middleware; anonymous sign-in failure falls back to guarded localStorage, and the reader never writes reading progress or sessions in part one.
+- Reader layout and colors are isolated from AppShell and use scoped reader tokens; chapter selection stays in validated URL search.

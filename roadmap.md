@@ -16,3 +16,9 @@
 
 - [x] Corrigir cartão de trilha, plurais e links de conteúdo sem Button.
 - [x] Verificar contagens, visual e navegação.
+
+- [x] Criar leitor com capítulo na URL e próximo pré-carregado.
+- [x] Adicionar temas, ajustes, modo foco e preferências com fallback local.
+- [x] Verificar leitura real, acessibilidade e ausência de gravações de progresso ou sessões.
+
+- [ ] Verificar preferências salvas na conta pelo navegador — bloqueado: login anônimo desativado e sessão autenticada indisponível.

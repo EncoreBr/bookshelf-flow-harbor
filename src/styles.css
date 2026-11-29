@@ -15,6 +15,9 @@
   --color-brand-subtle: var(--brand-subtle);
   --color-on-brand: var(--on-brand);
   --color-danger: var(--danger);
+  --color-reader-paper: var(--reader-paper);
+  --color-reader-ink: var(--reader-ink);
+  --color-reader-line: var(--reader-line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -179,3 +182,22 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-property: opacity !important; transition-duration: 150ms !important; scroll-behavior: auto !important; }
 }
+
+/* Reader colors are scoped so the catalog and component review remain unchanged. */
+.reader-theme {
+  --reader-paper: #FAF8F2;
+  --reader-ink: #24213A;
+  --reader-line: color-mix(in srgb, var(--reader-ink) 18%, var(--reader-paper));
+  --reader-font-size: 19px;
+  color-scheme: light;
+  background: var(--reader-paper);
+  color: var(--reader-ink);
+}
+.reader-theme[data-theme="escuro"] { --reader-paper: #121024; --reader-ink: #D6D3E2; color-scheme: dark; }
+.reader-theme[data-theme="sepia"] { --reader-paper: #EFE8D9; --reader-ink: #24213A; }
+.reader-theme[data-contrast="true"] { --reader-paper: #FAF8F2; --reader-ink: #0E0B24; }
+.reader-theme[data-theme="escuro"][data-contrast="true"] { --reader-paper: #0E0B24; --reader-ink: #FFFFFF; }
+.reader-column { font-size: var(--reader-font-size); line-height: 1.68; max-width: 38em; margin-inline: auto; overflow-wrap: anywhere; }
+.reader-column p { margin-block: 0 1.15em; text-indent: 0; white-space: normal; }
+.reader-switch { min-height: 44px; min-width: 44px; height: 44px; width: 52px; border: 0; padding: 12px 6px; box-shadow: none; background-clip: content-box; }
+.reader-switch > span { box-shadow: none; }

@@ -186,3 +186,27 @@ export const getAutor = createServerFn({ method: "GET" })
       ? [{ ...book, id: book.id, slug: book.slug, titulo: book.titulo }] : []);
     return { ...author, id: author.id, slug: author.slug, nome: author.nome, obras: author.obras ?? 0, contos: author.contos ?? 0, livros: groupAuthorBooks(books) };
   });
+
+export const getReaderBook = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().min(1).max(200) }))
+  .handler(async ({ data: input }) => {
+    const client = publicClient();
+    const book = await client.from("vitrine_livros").select("id,slug,titulo").eq("slug", input.slug).maybeSingle();
+    if (book.error) throw new Error("Não conseguimos carregar esta leitura.");
+    if (!book.data || book.data.id === null || !book.data.slug || !book.data.titulo) return null;
+    // The summary contains no chapter text; only the selected and next chapter fetch bodies.
+    const chapters = await client.from("capitulos").select("id,ordem,titulo,minutos_leitura")
+      .eq("livro_id", book.data.id).order("ordem", { ascending: true }).limit(1000);
+    if (chapters.error) throw new Error("Não conseguimos carregar o sumário.");
+    return { id: book.data.id, slug: book.data.slug, titulo: book.data.titulo, capitulos: chapters.data ?? [] };
+  });
+export const getReaderChapter = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ livroId: z.number().int().positive(), ordem: z.number().int().min(1).max(32767) }))
+  .handler(async ({ data }) => {
+    // Existing chapter RLS exposes only published books, even for direct RPC callers.
+    const result = await publicClient().from("capitulos")
+      .select("id,ordem,titulo,texto_atual,texto_original,palavras,minutos_leitura")
+      .eq("livro_id", data.livroId).eq("ordem", data.ordem).maybeSingle();
+    if (result.error) throw new Error("Não conseguimos carregar este capítulo.");
+    return result.data;
+  });
