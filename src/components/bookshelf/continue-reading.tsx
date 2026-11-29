@@ -16,7 +16,7 @@ export function ContinueReading({ fallback }: { fallback: ReactNode }) {
     <article className="rounded-card border border-line bg-surface p-5 sm:p-6">
       <div className="flex items-start gap-4 sm:gap-6"><BookCover title={first.titulo} author={first.autores ?? ""} variant={first.capa_variante ?? "brand"} className="w-[108px] sm:w-[120px]" /><div className="min-w-0 flex-1 space-y-3">
         <h2 className="break-words font-display text-xl font-semibold leading-snug">{first.titulo}</h2><p className="text-[13px] text-ink-muted">{first.autores}</p>
-        <p className="text-[13px] text-ink-muted">Cap. {first.capitulo_ordem ?? 1} · faltam ≈ {first.minutos_restantes ?? "—"} min</p>
+        <p className="text-[13px] text-ink-muted">{first.capitulo_titulo && first.capitulo_titulo !== first.titulo ? `Cap. ${first.capitulo_ordem ?? 1} · ` : ""}faltam ≈ {first.minutos_restantes ?? "—"} min</p>
         <ProgressBar value={first.pct ?? 0} />
       </div></div>
       <Button variant="primary" className="mt-5 w-full sm:w-auto" asChild><Link to="/ler/$slug" params={{ slug: first.slug }}>Continuar</Link></Button>

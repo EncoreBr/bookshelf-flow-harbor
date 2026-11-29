@@ -28,11 +28,11 @@ describe("Consultas públicas do Início", () => {
     expect(mocks.query.order).toHaveBeenNthCalledWith(1, "minutos_leitura", { ascending: true, nullsFirst: false });
     expect(mocks.query.limit).toHaveBeenCalledWith(1);
   });
-  it("consulta até 12 livros curtos de no máximo 15 minutos", async () => {
+  it("consulta até 60 livros curtos de no máximo 15 minutos", async () => {
     await getVitrine({ data: normalizeFilters(SHORT_READS_FILTERS) });
     expect(mocks.query.eq).toHaveBeenCalledWith("leitura_curta", true);
     expect(mocks.query.lte).toHaveBeenCalledWith("minutos_leitura", 15);
-    expect(mocks.query.limit).toHaveBeenCalledWith(12);
+    expect(mocks.query.limit).toHaveBeenCalledWith(60);
   });
   it("consulta apenas trilhas publicadas", async () => {
     await getTrilhas();

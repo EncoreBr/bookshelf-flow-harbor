@@ -37,7 +37,7 @@ export function BookCover({ title, author, variant = "brand", size = "medium", c
     </div>
   </div>;
 }
-export function BookCard({ title, author, level, variant, onClick, to, disabled, loading, collection, minutes, coverClassName }: ViewState & { title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; to?: string; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
+export function BookCard({ title, author, level, variant, onClick, to, disabled, loading, collection, minutes, coverClassName, footer }: ViewState & { footer?: ReactNode; title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; to?: string; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
   const card = <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50", to && "transition-colors group-hover:border-line-strong")} aria-busy={loading || undefined}>
     <div className="flex gap-5"><BookCover title={title} author={author} size={coverClassName ? "custom" : "medium"} {...(variant ? { variant } : {})} {...(coverClassName ? { className: coverClassName } : {})} loading={loading ?? false} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-2">
@@ -50,6 +50,7 @@ export function BookCard({ title, author, level, variant, onClick, to, disabled,
         {!to && <Button variant="ghost" className="-ml-4 mt-1 px-4" onClick={onClick} disabled={disabled} loading={loading ?? false}><BookOpen aria-hidden="true" />Ler agora</Button>}
       </div>
     </div>
+    {footer && <div className="mt-4">{footer}</div>}
   </article>;
   if (!to) return card;
   return <Link to="/livro/$slug" params={{ slug: to }} aria-disabled={disabled || undefined}

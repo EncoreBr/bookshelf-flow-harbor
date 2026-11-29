@@ -54,12 +54,10 @@ function ShelfPage() {
 }
 
 function ShelfItem({ book }: { book: ShelfBook }) {
-  return <div className="space-y-2">
-    <BookCard title={book.titulo} author={book.autores ?? ""} level={level(book.nivel_linguagem)} variant={book.capa_variante ?? "brand"}
-      collection={book.colecao_titulo} minutes={book.minutos_leitura} coverClassName="h-20 w-14" to={book.slug} />
-    {book.estado === "lendo" && book.pct !== null && <ProgressBar value={book.pct} className="px-1" />}
-    {book.estado === "lido" && book.terminado_em && <p className="px-1 text-[13px] text-ink-muted">Terminado em {date(book.terminado_em)}</p>}
-  </div>;
+  const footer = book.estado === "lendo" && book.pct !== null ? <ProgressBar value={book.pct} />
+    : book.estado === "lido" && book.terminado_em ? <p className="text-[13px] text-ink-muted">Terminado em {date(book.terminado_em)}</p> : null;
+  return <BookCard title={book.titulo} author={book.autores ?? ""} level={level(book.nivel_linguagem)} variant={book.capa_variante ?? "brand"}
+    collection={book.colecao_titulo} minutes={book.minutos_leitura} coverClassName="h-20 w-14" to={book.slug} footer={footer} />;
 }
 
 function EmptyShelf() {
