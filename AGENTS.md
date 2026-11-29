@@ -30,5 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Define all visual roles in src/styles.css and use semantic utilities; this keeps the two themes consistent without introducing extra colors.
-- Keep reusable reading UI in src/components/bookshelf and its review in /componentes; redirect / to that review until app screens are requested.
+- Keep reusable reading UI in src/components/bookshelf and its review in /componentes; / is the real-data home screen.
 - Use Radix Dialog for bottom sheets; it supplies focus trapping, Escape dismissal and focus restoration.
+- Expose public catalog reads through catalog.functions.ts with a session-free publishable client, and prime React Query from route loaders; this supports SSR without privileged access.
+- Re-export the generated browser client from src/lib/supabase.ts rather than creating another session; shared hooks subscribe to the same catalog query keys.
+- Share the app brand and fixed navigation in AppShell; keep the component review independent.

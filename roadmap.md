@@ -1,3 +1,6 @@
 - [x] Configurar temas, fontes e raios do BookShelf.
 - [x] Criar os oito componentes e a revisão em /componentes.
 - [x] Verificar controles, acessibilidade e telas estreitas.
+- [x] Criar Início com consultas públicas reais, marca e navegação.
+- [x] Verificar filtros, estados e navegação em desktop e celular.
+- [ ] Verificar cards e carrossel com acervo publicado real — bloqueado: consultas públicas de livros e trilhas retornam vazias.

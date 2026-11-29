@@ -11,6 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentesRouteImport } from './routes/componentes'
+import { Route as EstanteRouteImport } from './routes/estante'
+import { Route as ExplorarRouteImport } from './routes/explorar'
+import { Route as PerfilRouteImport } from './routes/perfil'
+import { Route as LivroSlugRouteImport } from './routes/livro.$slug'
+import { Route as TrilhaSlugRouteImport } from './routes/trilha.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +27,98 @@ const ComponentesRoute = ComponentesRouteImport.update({
   path: '/componentes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EstanteRoute = EstanteRouteImport.update({
+  id: '/estante',
+  path: '/estante',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExplorarRoute = ExplorarRouteImport.update({
+  id: '/explorar',
+  path: '/explorar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LivroSlugRoute = LivroSlugRouteImport.update({
+  id: '/livro/$slug',
+  path: '/livro/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrilhaSlugRoute = TrilhaSlugRouteImport.update({
+  id: '/trilha/$slug',
+  path: '/trilha/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/componentes': typeof ComponentesRoute
+  '/estante': typeof EstanteRoute
+  '/explorar': typeof ExplorarRoute
+  '/perfil': typeof PerfilRoute
+  '/livro/$slug': typeof LivroSlugRoute
+  '/trilha/$slug': typeof TrilhaSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/componentes': typeof ComponentesRoute
+  '/estante': typeof EstanteRoute
+  '/explorar': typeof ExplorarRoute
+  '/perfil': typeof PerfilRoute
+  '/livro/$slug': typeof LivroSlugRoute
+  '/trilha/$slug': typeof TrilhaSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/componentes': typeof ComponentesRoute
+  '/estante': typeof EstanteRoute
+  '/explorar': typeof ExplorarRoute
+  '/perfil': typeof PerfilRoute
+  '/livro/$slug': typeof LivroSlugRoute
+  '/trilha/$slug': typeof TrilhaSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/componentes'
+  fullPaths:
+    | '/'
+    | '/componentes'
+    | '/estante'
+    | '/explorar'
+    | '/perfil'
+    | '/livro/$slug'
+    | '/trilha/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/componentes'
-  id: '__root__' | '/' | '/componentes'
+  to:
+    | '/'
+    | '/componentes'
+    | '/estante'
+    | '/explorar'
+    | '/perfil'
+    | '/livro/$slug'
+    | '/trilha/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/componentes'
+    | '/estante'
+    | '/explorar'
+    | '/perfil'
+    | '/livro/$slug'
+    | '/trilha/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentesRoute: typeof ComponentesRoute
+  EstanteRoute: typeof EstanteRoute
+  ExplorarRoute: typeof ExplorarRoute
+  PerfilRoute: typeof PerfilRoute
+  LivroSlugRoute: typeof LivroSlugRoute
+  TrilhaSlugRoute: typeof TrilhaSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +137,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComponentesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/estante': {
+      id: '/estante'
+      path: '/estante'
+      fullPath: '/estante'
+      preLoaderRoute: typeof EstanteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explorar': {
+      id: '/explorar'
+      path: '/explorar'
+      fullPath: '/explorar'
+      preLoaderRoute: typeof ExplorarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livro/$slug': {
+      id: '/livro/$slug'
+      path: '/livro/$slug'
+      fullPath: '/livro/$slug'
+      preLoaderRoute: typeof LivroSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trilha/$slug': {
+      id: '/trilha/$slug'
+      path: '/trilha/$slug'
+      fullPath: '/trilha/$slug'
+      preLoaderRoute: typeof TrilhaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentesRoute: ComponentesRoute,
+  EstanteRoute: EstanteRoute,
+  ExplorarRoute: ExplorarRoute,
+  PerfilRoute: PerfilRoute,
+  LivroSlugRoute: LivroSlugRoute,
+  TrilhaSlugRoute: TrilhaSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
