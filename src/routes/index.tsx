@@ -9,6 +9,7 @@ import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel } from "@/lib/cat
 import { pageHead } from "@/lib/page-head";
 import { ContinueReading } from "@/components/bookshelf/continue-reading";
 import { SavePlacePrompt } from "@/components/bookshelf/save-place-prompt";
+import { PersonalRows } from "@/components/bookshelf/personal-rows";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead("Início", "Encontre leituras curtas e trilhas de clássicos em domínio público, no seu ritmo."),
@@ -59,6 +60,7 @@ function HomePage() {
         </li>)}
       </ul> : <CatalogEmpty />}
     </section>
+    <PersonalRows />
     {trails.length > 0 && <section aria-labelledby="trails-heading">
       <h2 id="trails-heading" className="mb-5 font-display text-xl font-semibold">Por onde começar</h2>
       <ul className="space-y-4">{trails.map(trail => <li key={trail.id}>
