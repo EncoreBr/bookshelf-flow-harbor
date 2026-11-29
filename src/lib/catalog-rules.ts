@@ -1,7 +1,24 @@
 export type VitrineFilters = { leituraCurta?: boolean; maxMinutos?: number; limite?: number };
 export type ExploreFilters = { q: string; nivel: 1 | 2 | 3 | null; maxMinutos: number | null; tema: number | null; tipo?: string | null };
 export const STARTER_FILTERS = { leituraCurta: true, limite: 1 } satisfies VitrineFilters;
-export const SHORT_READS_FILTERS = { leituraCurta: true, maxMinutos: 15, limite: 12 } satisfies VitrineFilters;
+export const SHORT_READS_FILTERS = { leituraCurta: true, maxMinutos: 15, limite: 60 } satisfies VitrineFilters;
+/** Vitrine variada: tira o que já está na estante e alterna autores (no máximo 2 seguidos do mesmo). */
+export function diverseShelf<T extends { id: number; autores: string | null }>(books: T[], exclude: Set<number> = new Set(), max = 12): T[] {
+  const byAuthor = new Map<string, T[]>();
+  for (const book of books) {
+    if (exclude.has(book.id)) continue;
+    const key = book.autores ?? "";
+    byAuthor.set(key, [...(byAuthor.get(key) ?? []), book]);
+  }
+  const queues = [...byAuthor.values()];
+  const result: T[] = [];
+  while (result.length < max && queues.some(q => q.length)) {
+    for (const queue of queues) {
+      for (let i = 0; i < 2 && queue.length && result.length < max; i++) result.push(queue.shift()!);
+    }
+  }
+  return result;
+}
 export const EXPLORE_PAGE_SIZE = 20;
 export function normalizeFilters(filters: VitrineFilters) {
   return {

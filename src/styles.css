@@ -164,9 +164,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 .cover-paper { background: var(--cover-paper); color: var(--cover-ink); }
 .cover-spine { background: var(--cover-spine); width: 22%; }
 .cover-copy { padding: 14% 10% 12% 29%; }
-.cover-title { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.cover-title { font-size: 17px; line-height: 1.25; overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
 .cover-author { font-size: 13px; line-height: 1.4; }
-@container (min-width: 90px) and (max-width: 130px) { .cover-title { font-size: 14px; } }
+@container (min-width: 90px) and (max-width: 130px) { .cover-title { font-size: 13px; } }
 @container (max-width: 89.99px) { .cover-copy { display: none; } }
 .cover-small { width: 72px; }
 .cover-medium { width: 120px; }

@@ -8,7 +8,7 @@ import { Chip } from "@/components/bookshelf/reading-ui";
 import { AuthorIdentity, AuthorMonogram, AuthorWorksSection, CatalogBookCard, CatalogCarousel, CoverCarousel, SectionEmpty, SectionError, SectionLoading } from "@/components/bookshelf/catalog-browse";
 import { Button } from "@/components/ui/button";
 import { autoresOptions, categoriasOptions, explorarOptions, vitrineOptions } from "@/lib/supabase";
-import { BOOK_TYPES, EXPLORE_PAGE_SIZE, isBrowseMode, parseExploreSearch, SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH, SHORT_READS_FILTERS, topWorkAuthors, type ExploreFilters } from "@/lib/catalog-rules";
+import { BOOK_TYPES, EXPLORE_PAGE_SIZE, isBrowseMode, parseExploreSearch, SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH, SHORT_READS_FILTERS, topWorkAuthors, diverseShelf, type ExploreFilters } from "@/lib/catalog-rules";
 import { pageHead } from "@/lib/page-head";
 import { Link } from "@tanstack/react-router";
 
@@ -99,7 +99,7 @@ function ExplorePage() {
         </li>)}</CatalogCarousel> : <SectionEmpty>Nenhum autor disponível no momento.</SectionEmpty>}
       </section>
       <section aria-labelledby="short-reads-heading" className="space-y-4"><h2 id="short-reads-heading" className="font-display text-xl font-semibold">Leituras curtas · até 15 minutos</h2>
-        {shorts.isPending ? <SectionLoading /> : shorts.isError ? <SectionError retry={() => void shorts.refetch()} /> : shorts.data.length ? <CoverCarousel label="Leituras curtas" books={shorts.data} showAuthor /> : <SectionEmpty />}
+        {shorts.isPending ? <SectionLoading /> : shorts.isError ? <SectionError retry={() => void shorts.refetch()} /> : shorts.data.length ? <CoverCarousel label="Leituras curtas" books={diverseShelf(shorts.data)} showAuthor /> : <SectionEmpty />}
       </section>
       {authors.data && topWorkAuthors(authors.data).map(author => <AuthorWorksSection key={author.id} slug={author.slug} name={author.nome} />)}
       <section aria-labelledby="types-heading"><h2 id="types-heading" className="mb-4 font-display text-xl font-semibold">Por tipo</h2><div className="flex flex-wrap gap-2">{BOOK_TYPES.map(type => <Chip key={type.value} onSelectedChange={() => changeFilters({ tipo: type.value })}>{type.label}</Chip>)}</div></section>

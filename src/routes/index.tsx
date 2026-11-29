@@ -5,7 +5,8 @@ import { BookCover, LevelBadge } from "@/components/bookshelf/reading-ui";
 import { AppShell } from "@/components/bookshelf/app-shell";
 import { CatalogEmpty, CatalogError, CatalogNotFound, HomeSkeleton } from "@/components/bookshelf/catalog-states";
 import { useVitrine, useTrilhas, vitrineOptions, trilhasOptions } from "@/lib/supabase";
-import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel } from "@/lib/catalog-rules";
+import { STARTER_FILTERS, SHORT_READS_FILTERS, trailCountLabel, diverseShelf } from "@/lib/catalog-rules";
+import { useShelf } from "@/hooks/use-shelf";
 import { pageHead } from "@/lib/page-head";
 import { ContinueReading } from "@/components/bookshelf/continue-reading";
 import { SavePlacePrompt } from "@/components/bookshelf/save-place-prompt";
@@ -27,7 +28,9 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { data: starters } = useVitrine(STARTER_FILTERS);
-  const { data: books } = useVitrine(SHORT_READS_FILTERS);
+  const { data: allShort } = useVitrine(SHORT_READS_FILTERS);
+  const shelf = useShelf();
+  const books = diverseShelf(allShort, new Set((shelf.data ?? []).filter(b => b.estado !== "quero_ler").map(b => b.livro_id)));
   const { data: trails } = useTrilhas();
   const starter = starters[0];
   return <AppShell><SavePlacePrompt /><div className="space-y-9">
