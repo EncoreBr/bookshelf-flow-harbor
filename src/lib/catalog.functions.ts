@@ -191,14 +191,27 @@ export const getReaderBook = createServerFn({ method: "GET" })
   .inputValidator(z.object({ slug: z.string().min(1).max(200) }))
   .handler(async ({ data: input }) => {
     const client = publicClient();
-    const book = await client.from("vitrine_livros").select("id,slug,titulo").eq("slug", input.slug).maybeSingle();
+    const book = await client.from("vitrine_livros").select("id,slug,titulo,colecao_id,colecao_titulo,ordem_colecao").eq("slug", input.slug).maybeSingle();
     if (book.error) throw new Error("Não conseguimos carregar esta leitura.");
     if (!book.data || book.data.id === null || !book.data.slug || !book.data.titulo) return null;
     // The summary contains no chapter text; only the selected and next chapter fetch bodies.
     const chapters = await client.from("capitulos").select("id,ordem,titulo,minutos_leitura")
       .eq("livro_id", book.data.id).order("ordem", { ascending: true }).limit(1000);
     if (chapters.error) throw new Error("Não conseguimos carregar o sumário.");
-    return { id: book.data.id, slug: book.data.slug, titulo: book.data.titulo, capitulos: chapters.data ?? [] };
+    const [stories, collection] = book.data.colecao_id !== null ? await Promise.all([
+      client.from("vitrine_livros").select("id,slug,titulo,minutos_leitura,ordem_colecao")
+        .eq("colecao_id", book.data.colecao_id).order("ordem_colecao", { ascending: true, nullsFirst: false }).order("id", { ascending: true }),
+      client.from("vitrine_livros").select("slug,titulo").eq("id", book.data.colecao_id).maybeSingle(),
+    ]) : [{ data: [], error: null }, { data: null, error: null }];
+    if (stories.error || collection.error) throw new Error("Não conseguimos carregar o sumário.");
+    return {
+      id: book.data.id, slug: book.data.slug, titulo: book.data.titulo,
+      colecao_id: book.data.colecao_id, colecao_titulo: book.data.colecao_titulo, ordem_colecao: book.data.ordem_colecao,
+      colecao: collection.data?.slug ? { slug: collection.data.slug, titulo: collection.data.titulo } : null,
+      contos: (stories.data ?? []).flatMap(story => story.id !== null && story.slug && story.titulo
+        ? [{ ...story, id: story.id, slug: story.slug, titulo: story.titulo }] : []),
+      capitulos: chapters.data ?? [],
+    };
   });
 export const getReaderChapter = createServerFn({ method: "GET" })
   .inputValidator(z.object({ livroId: z.number().int().positive(), ordem: z.number().int().min(1).max(32767) }))

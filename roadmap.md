@@ -22,3 +22,5 @@
 - [x] Verificar leitura real, acessibilidade e ausência de gravações de progresso ou sessões.
 
 - [ ] Verificar preferências salvas na conta pelo navegador — bloqueado: login anônimo desativado e sessão autenticada indisponível.
+
+- [x] Ajustar sumário, topo e passagem entre contos de coletânea; verificar preferências preservadas.

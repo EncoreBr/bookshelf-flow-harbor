@@ -38,6 +38,15 @@ describe("Preferências do leitor", () => {
     const { result } = renderHook(useReaderPreferences, { wrapper });
     await waitFor(() => expect(result.current.preferences.grafia).toBe("original"));
   });
+  it("mantém tema, fonte, grafia e foco ao trocar de conto, inclusive após remontagem", async () => {
+    const first = renderHook(useReaderPreferences, { wrapper });
+    await waitFor(() => expect(mocks.anonymous).toHaveBeenCalledOnce());
+    const preferences = { ...DEFAULT_READER_PREFERENCES, tema: "sepia" as const, tamanho_fonte: 23, grafia: "original" as const, modo_foco: true, alto_contraste: true };
+    act(() => first.result.current.update(preferences));
+    first.unmount();
+    const second = renderHook(useReaderPreferences, { wrapper });
+    await waitFor(() => expect(second.result.current.preferences).toEqual(preferences));
+  });
   it("continua funcionando quando o armazenamento local está bloqueado", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("Blocked"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Blocked"); });
