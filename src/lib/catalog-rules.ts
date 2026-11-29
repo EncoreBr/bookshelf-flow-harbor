@@ -1,5 +1,5 @@
 export type VitrineFilters = { leituraCurta?: boolean; maxMinutos?: number; limite?: number };
-export type ExploreFilters = { q: string; nivel: 1 | 2 | 3 | null; maxMinutos: number | null; tema: number | null };
+export type ExploreFilters = { q: string; nivel: 1 | 2 | 3 | null; maxMinutos: number | null; tema: number | null; tipo?: string | null };
 export const STARTER_FILTERS = { leituraCurta: true, limite: 1 } satisfies VitrineFilters;
 export const SHORT_READS_FILTERS = { leituraCurta: true, maxMinutos: 15, limite: 12 } satisfies VitrineFilters;
 export const EXPLORE_PAGE_SIZE = 20;
@@ -11,7 +11,7 @@ export function normalizeFilters(filters: VitrineFilters) {
   };
 }
 export function normalizeExploreFilters(filters: ExploreFilters): ExploreFilters {
-  return { q: filters.q.trim().slice(0, 200), nivel: filters.nivel, maxMinutos: filters.maxMinutos, tema: filters.tema };
+  return { q: filters.q.trim().slice(0, 200), nivel: filters.nivel, maxMinutos: filters.maxMinutos, tema: filters.tema, tipo: filters.tipo ?? null };
 }
 export function parseExploreSearch(search: Record<string, unknown>): ExploreFilters {
   const numberParam = (value: unknown) => typeof value === "string" || typeof value === "number" ? Number(value) : null;
@@ -23,6 +23,7 @@ export function parseExploreSearch(search: Record<string, unknown>): ExploreFilt
     nivel: level === 1 || level === 2 || level === 3 ? level : null,
     maxMinutos: duration === 15 || duration === 60 || duration === 180 ? duration : null,
     tema: theme !== null && Number.isInteger(theme) && theme > 0 ? theme : null,
+    tipo: typeof search["tipo"] === "string" ? search["tipo"] : null,
   };
 }
 export function formatReadingTime(minutes: number) {
@@ -40,4 +41,40 @@ export function filterMoreFromAuthor<T extends { id: number; colecao_id: number 
     seen.add(book.id);
     return true;
   }).slice(0, 6);
+}
+
+export const SEARCH_DEBOUNCE_MS = 300;
+export const SEARCH_MIN_LENGTH = 2;
+export const BOOK_TYPES = [
+  { label: "Contos", value: "conto" }, { label: "Romances", value: "romance" },
+  { label: "Novelas", value: "novela" }, { label: "Poesia", value: "poesia" },
+  { label: "Teatro", value: "teatro" },
+] as const;
+export function isBrowseMode(filters: ExploreFilters) {
+  return !filters.q.trim() && filters.nivel === null && filters.maxMinutos === null && filters.tema === null && !filters.tipo;
+}
+export function sortAuthors<T extends { obras: number; contos: number; nome: string }>(authors: T[]) {
+  return [...authors].sort((a, b) => (b.obras + b.contos) - (a.obras + a.contos) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+export function topWorkAuthors<T extends { obras: number; nome: string }>(authors: T[]) {
+  return [...authors].filter(author => author.obras > 0).sort((a, b) => b.obras - a.obras || a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 4);
+}
+export function groupAuthorBooks<T extends { colecao_id: number | null; colecao_titulo: string | null; ano_publicacao: number | null; ordem_colecao: number | null; titulo: string }>(books: T[]) {
+  const obras = books.filter(book => book.colecao_id === null).sort((a, b) => (a.ano_publicacao ?? Infinity) - (b.ano_publicacao ?? Infinity) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+  const groups = new Map<number, { id: number; titulo: string; livros: T[] }>();
+  for (const book of books) {
+    if (book.colecao_id === null) continue;
+    const group = groups.get(book.colecao_id) ?? { id: book.colecao_id, titulo: book.colecao_titulo ?? "Contos", livros: [] };
+    group.livros.push(book);
+    groups.set(book.colecao_id, group);
+  }
+  const contos = [...groups.values()].map(group => ({ ...group, livros: group.livros.sort((a, b) => (a.ordem_colecao ?? Infinity) - (b.ordem_colecao ?? Infinity) || a.titulo.localeCompare(b.titulo, "pt-BR")) }));
+  return { obras, contos };
+}
+export function authorInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(word => !["de", "da", "do", "dos", "das", "e"].includes(word.toLowerCase()));
+  return [words[0]?.[0], words.length > 1 ? words.at(-1)?.[0] : ""].join("").toUpperCase();
+}
+export function authorYears(birth: number | null, death: number | null) {
+  return birth !== null && death !== null ? `${birth}–${death}` : birth !== null ? `Nasc. ${birth}` : death !== null ? `Fal. ${death}` : "Anos não informados";
 }

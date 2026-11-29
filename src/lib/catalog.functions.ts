@@ -2,7 +2,7 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { filterMoreFromAuthor } from "./catalog-rules";
+import { filterMoreFromAuthor, sortAuthors, groupAuthorBooks, SEARCH_MIN_LENGTH } from "./catalog-rules";
 
 // Public reads only; no session or elevated key is used during SSR.
 const publicClient = createServerOnlyFn(() => {
@@ -65,6 +65,7 @@ export const getExplorar = createServerFn({ method: "GET" })
     q: z.string().max(200), nivel: levelSchema,
     maxMinutos: z.number().int().positive().nullable(),
     tema: z.number().int().positive().nullable(),
+    tipo: z.string().nullable().optional(),
   }))
   .handler(async ({ data: filters }) => {
     const client = publicClient();
@@ -77,25 +78,27 @@ export const getExplorar = createServerFn({ method: "GET" })
       if (!categoryBookIds.length) return [];
     }
 
-    if (filters.q.trim()) {
+    if (filters.q.trim().length >= SEARCH_MIN_LENGTH) {
       const { data, error } = await client.rpc("buscar_livros", {
         q: filters.q.trim(),
         ...(filters.nivel !== null ? { p_nivel: filters.nivel } : {}),
         ...(filters.maxMinutos !== null ? { p_max_minutos: filters.maxMinutos } : {}),
-      }).limit(100);
+      }).limit(1000);
       if (error) throw new Error("Não conseguimos carregar os livros.");
       return (data ?? []).flatMap(book => {
         if (book.id === null || !book.slug || !book.titulo) return [];
         if (categoryBookIds && !categoryBookIds.includes(book.id)) return [];
+        if (filters.tipo && book.tipo !== filters.tipo) return [];
         return [{ ...book, id: book.id, slug: book.slug, titulo: book.titulo }];
       });
     }
 
     let query = client.from("vitrine_livros").select(detailFields)
-      .order("titulo", { ascending: true }).order("id", { ascending: true }).limit(100);
+      .order("titulo", { ascending: true }).order("id", { ascending: true }).limit(1000);
     if (filters.nivel !== null) query = query.eq("nivel_linguagem", filters.nivel);
     if (filters.maxMinutos !== null) query = query.lte("minutos_leitura", filters.maxMinutos);
     if (categoryBookIds) query = query.in("id", categoryBookIds);
+    if (filters.tipo) query = query.eq("tipo", filters.tipo as Database["public"]["Enums"]["tipo_obra"]);
     const { data, error } = await query;
     if (error) throw new Error("Não conseguimos carregar os livros.");
     return (data ?? []).flatMap(book => book.id !== null && book.slug && book.titulo
@@ -119,8 +122,8 @@ export const getLivro = createServerFn({ method: "GET" })
       current.colecao_id !== null
         ? client.from("vitrine_livros").select("id,slug,titulo").eq("id", current.colecao_id).maybeSingle()
         : Promise.resolve({ data: null, error: null }),
-      client.from("livros_autores").select("autor_id,ordem,autores(nome)")
-        .eq("livro_id", current.id).eq("papel", "autor").order("ordem", { ascending: true }).limit(1),
+      client.from("livros_autores").select("autor_id,ordem,autores(nome,slug)")
+        .eq("livro_id", current.id).eq("papel", "autor").order("ordem", { ascending: true }),
     ]);
     if (storiesResult.error || parentResult.error || authorsResult.error) {
       throw new Error("Não conseguimos carregar os livros.");
@@ -154,7 +157,32 @@ export const getLivro = createServerFn({ method: "GET" })
         ? { id: parentResult.data.id, slug: parentResult.data.slug, titulo: parentResult.data.titulo } : null,
       contos: (storiesResult.data ?? []).flatMap(story => story.id !== null && story.slug && story.titulo
         ? [{ ...story, id: story.id, slug: story.slug, titulo: story.titulo }] : []),
+      autoresLinks: (authorsResult.data ?? []).flatMap(item => item.autores ? [{ nome: item.autores.nome, slug: item.autores.slug }] : []),
       autorPrincipal: firstAuthor?.autores?.nome ?? current.autores?.split(",")[0]?.trim() ?? null,
       maisDoAutor: more,
     };
+  });
+
+const authorFields = "id,slug,nome,ano_nascimento,ano_morte,obras,contos,menor_leitura_min";
+export const getAutores = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().from("autores_vitrine").select(authorFields);
+  if (error) throw new Error("Não conseguimos carregar os autores.");
+  return sortAuthors((data ?? []).flatMap(author => author.id !== null && author.slug && author.nome
+    ? [{ ...author, id: author.id, slug: author.slug, nome: author.nome, obras: author.obras ?? 0, contos: author.contos ?? 0 }] : []));
+});
+export const getAutor = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().min(1).max(200) }))
+  .handler(async ({ data: input }) => {
+    const client = publicClient();
+    const { data: author, error } = await client.from("autores_vitrine").select(authorFields).eq("slug", input.slug).maybeSingle();
+    if (error) throw new Error("Não conseguimos carregar os autores.");
+    if (!author || author.id === null || !author.slug || !author.nome) return null;
+    const links = await client.from("livros_autores").select("livro_id").eq("papel", "autor").eq("autor_id", author.id);
+    if (links.error) throw new Error("Não conseguimos carregar os livros.");
+    const ids = [...new Set((links.data ?? []).map(link => link.livro_id))];
+    const result = ids.length ? await client.from("vitrine_livros").select(detailFields).in("id", ids).order("ano_publicacao", { ascending: true, nullsFirst: false }) : { data: [], error: null };
+    if (result.error) throw new Error("Não conseguimos carregar os livros.");
+    const books = (result.data ?? []).flatMap(book => book.id !== null && book.slug && book.titulo
+      ? [{ ...book, id: book.id, slug: book.slug, titulo: book.titulo }] : []);
+    return { ...author, id: author.id, slug: author.slug, nome: author.nome, obras: author.obras ?? 0, contos: author.contos ?? 0, livros: groupAuthorBooks(books) };
   });

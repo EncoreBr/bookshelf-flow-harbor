@@ -41,3 +41,22 @@ describe("Consultas públicas de Explorar", () => {
     expect(mocks.query.in).not.toHaveBeenCalled();
   });
 });
+
+describe("Busca por trechos e tipo", () => {
+  it("não chama a busca com apenas uma letra", async () => {
+    await getExplorar({ data: { q: "m", nivel: null, maxMinutos: null, tema: null } });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("busca com dois caracteres", async () => {
+    await getExplorar({ data: { q: "ma", nivel: null, maxMinutos: null, tema: null } });
+    expect(mocks.rpc).toHaveBeenCalledWith("buscar_livros", { q: "ma" });
+  });
+  it.each(["mach", "casmu"])("envia o trecho %s para a RPC sem alterá-lo", async q => {
+    await getExplorar({ data: { q, nivel: null, maxMinutos: null, tema: null } });
+    expect(mocks.rpc).toHaveBeenCalledWith("buscar_livros", { q });
+  });
+  it("aplica o tipo conto à vitrine", async () => {
+    await getExplorar({ data: { q: "", nivel: null, maxMinutos: null, tema: null, tipo: "conto" } });
+    expect(mocks.query.eq).toHaveBeenCalledWith("tipo", "conto");
+  });
+});

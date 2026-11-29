@@ -9,3 +9,7 @@
 - [x] Criar a rota temporária do leitor.
 - [x] Testar regras, navegação e estados com o acervo publicado real.
 - [x] Tornar o card do Explorar um único link para a página do livro.
+
+- [x] Corrigir bordas e busca fluida do Explorar.
+- [x] Adicionar modo Navegar, filtros de tipo e página do autor.
+- [x] Verificar dados reais, estados, teclado e navegação.

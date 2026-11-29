@@ -147,7 +147,9 @@
   --cover-ink: oklch(0.17046867 0.05011165 285.230136);
 }
 
-* { border-color: var(--line); letter-spacing: 0; }
+@layer base {
+  * { border-color: var(--line); letter-spacing: 0; }
+}
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
 button, a, input { -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { font-family: var(--font-display); }

@@ -40,7 +40,7 @@ function BookPage() {
         <BookCover title={book.titulo} author={book.autores ?? ""} variant={book.capa_variante ?? "brand"} className="h-[220px] w-[150px]" />
         <div className="min-w-0 flex-1 space-y-3 pt-1">
           <h1 id="book-heading" className="break-words font-display text-2xl font-semibold leading-tight">{book.titulo}</h1>
-          <p className="text-sm leading-relaxed text-ink-muted">{book.autores}{book.ano_publicacao ? ` · ${book.ano_publicacao}` : ""}</p>
+          <p className="text-sm leading-relaxed text-ink-muted">{book.autoresLinks.length ? book.autoresLinks.map((author, index) => <span key={author.slug}>{index > 0 && ", "}<Link to="/autor/$slug" params={{ slug: author.slug }} className="ui-control inline-flex min-h-11 items-center rounded-sm underline underline-offset-4">{author.nome}</Link></span>) : book.autores}{book.ano_publicacao ? ` · ${book.ano_publicacao}` : ""}</p>
           {book.tradutores && <p className="text-[13px] leading-relaxed text-ink-muted">Tradução de {book.tradutores}</p>}
           {book.tipo === "conto" && book.colecao && <p className="text-[13px] text-ink-muted">de <Link to="/livro/$slug" params={{ slug: book.colecao.slug }} className="ui-control rounded-sm underline underline-offset-4">{book.colecao.titulo}</Link></p>}
         </div>

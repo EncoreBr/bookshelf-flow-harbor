@@ -38,7 +38,7 @@ export function BookCover({ title, author, variant = "brand", size = "medium", c
   </div>;
 }
 export function BookCard({ title, author, level, variant, onClick, to, disabled, loading, collection, minutes, coverClassName }: ViewState & { title: string; author: string; level: 1 | 2 | 3 | null; variant?: "brand" | "deep" | "paper"; onClick?: () => void; to?: string; collection?: string | null; minutes?: number | null; coverClassName?: string }) {
-  const card = <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50", to && "transition-colors group-hover:border-line-strong!")} aria-busy={loading || undefined}>
+  const card = <article className={cn("rounded-card border border-line bg-surface p-5", disabled && "opacity-50", to && "transition-colors group-hover:border-line-strong")} aria-busy={loading || undefined}>
     <div className="flex gap-5"><BookCover title={title} author={author} size={coverClassName ? "custom" : "medium"} {...(variant ? { variant } : {})} {...(coverClassName ? { className: coverClassName } : {})} loading={loading ?? false} />
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-2">
         <h3 className="break-words text-lg font-semibold leading-snug">{title}</h3><p className="text-[13px] text-ink-muted">{author}</p>

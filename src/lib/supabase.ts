@@ -1,5 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { getCategorias, getExplorar, getLivro, getTrilhas, getVitrine } from "./catalog.functions";
+import { getAutor, getAutores, getCategorias, getExplorar, getLivro, getTrilhas, getVitrine } from "./catalog.functions";
 import { normalizeExploreFilters, normalizeFilters, type ExploreFilters, type VitrineFilters } from "./catalog-rules";
 
 // Share the connected anon client rather than creating a second browser session.
@@ -25,3 +25,10 @@ export const livroOptions = (slug: string) => queryOptions({
 });
 export function useVitrine(filters: VitrineFilters = {}) { return useSuspenseQuery(vitrineOptions(filters)); }
 export function useTrilhas() { return useSuspenseQuery(trilhasOptions()); }
+
+export const autoresOptions = () => queryOptions({
+  queryKey: ["autores"], queryFn: () => getAutores(), staleTime: 60_000,
+});
+export const autorOptions = (slug: string) => queryOptions({
+  queryKey: ["autor", slug], queryFn: () => getAutor({ data: { slug } }), staleTime: 60_000,
+});
