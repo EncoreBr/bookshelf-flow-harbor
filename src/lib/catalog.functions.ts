@@ -223,3 +223,19 @@ export const getReaderChapter = createServerFn({ method: "GET" })
     if (result.error) throw new Error("Não conseguimos carregar este capítulo.");
     return result.data;
   });
+
+// Apoio de leitura gerado pelo revisor de IA (Sprint 5). Só as colunas liberadas para o app.
+export type ChapterSupport = {
+  glossario: { termo: string; sentido: string }[];
+  dificuldades: { trecho: string; explicacao: string }[];
+  contexto: string | null; sintese: string | null; leitura_facilitada: string | null;
+};
+export const getChapterSupport = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ capituloId: z.number().int().positive() }))
+  .handler(async ({ data }): Promise<ChapterSupport | null> => {
+    const db = publicClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
+    const result = await db.from("apoio_leitura").select("glossario,dificuldades,contexto,sintese,leitura_facilitada")
+      .eq("capitulo_id", data.capituloId).maybeSingle();
+    if (result.error) throw new Error("Não conseguimos carregar o apoio de leitura.");
+    return (result.data as ChapterSupport | null) ?? null;
+  });

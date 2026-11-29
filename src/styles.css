@@ -209,5 +209,11 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .reader-theme[data-theme="escuro"][data-contrast="true"] { --reader-paper: #0E0B24; --reader-ink: #FFFFFF; }
 .reader-column { font-size: var(--reader-font-size); line-height: 1.68; max-width: 38em; margin-inline: auto; overflow-wrap: anywhere; }
 .reader-column p { margin-block: 0 1.15em; text-indent: 0; white-space: normal; }
+/* Marcações: uma cor só, derivada da marca, sutil nos três temas */
+.reader-mark { background: color-mix(in oklch, var(--brand) 16%, transparent); color: inherit; border-radius: 2px; padding-block: 0.05em; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.reader-theme[data-theme="escuro"] .reader-mark { background: color-mix(in oklch, #A99CF0 26%, transparent); }
+.reader-mark-note { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.reader-theme[data-theme="escuro"] .reader-mark-note { text-decoration-color: #A99CF0; }
+.reader-mark:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .reader-switch { min-height: 44px; min-width: 44px; height: 44px; width: 52px; border: 0; padding: 12px 6px; box-shadow: none; background-clip: content-box; }
 .reader-switch > span { box-shadow: none; }
